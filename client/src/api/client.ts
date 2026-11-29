@@ -15,6 +15,13 @@ export class ApiClient {
     });
 
     if (!res.ok) {
+      // 5xx (в т.ч. 502/504 от прокси, когда бэкенд лежит) — это не
+      // ошибка запроса, а недоступность сервера: показываем человеческий
+      // текст, а не техническое тело ответа (часто пустое).
+      if (res.status >= 500) {
+        throw new ApiError(res.status, "Сервер недоступен. Попробуйте позже");
+      }
+
       const message = await res.text();
       throw new ApiError(res.status, message);
     }

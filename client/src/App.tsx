@@ -3,9 +3,12 @@ import { Route, Routes } from "react-router-dom";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { HomePage } from "@/pages/HomePage";
+import { AccountsPage } from "@/pages/AccountsPage";
+import { OperationsPage } from "@/pages/OperationsPage";
+import { RequireAuth } from "@/pages/RequireAuth";
+import { CategoriesPage } from "@/pages/CategoriesPage";
 
 import "./App.css";
-import { RequireAuth } from "./pages/RequireAuth";
 
 function App() {
   return (
@@ -18,6 +21,30 @@ function App() {
           element={
             <RequireAuth>
               <HomePage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/accounts"
+          element={
+            <RequireAuth>
+              <AccountsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/categories"
+          element={
+            <RequireAuth>
+              <CategoriesPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/operations"
+          element={
+            <RequireAuth>
+              <OperationsPage />
             </RequireAuth>
           }
         />

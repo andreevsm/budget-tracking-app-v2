@@ -16,6 +16,82 @@ export type AuthResponse = {
   tokens: Tokens;
 };
 
+export type Account = {
+  id: string;
+  created_at: string;
+  user_id: string;
+  name: string;
+  account_type: string;
+  currency: string;
+  opening_balance: string;
+};
+
+export type Category = {
+  id: string;
+  name: string;
+  user_id: string;
+  kind: "income" | "expense";
+  color: string | null;
+  icon: string | null;
+  parent_id: string | null;
+  created_at: string;
+};
+
+export type CreateAccountInput = {
+  name: string;
+  account_type: string;
+  currency: string;
+};
+
+export type Currency = {
+  code: string;
+  name: string;
+  symbol: string;
+  minor_units: number;
+};
+
+export type CreateCategoryInput = {
+  name: string;
+  kind: "income" | "expense";
+  color?: string | null;
+  icon?: string | null;
+  parent_id?: string | null;
+};
+
+export type OperationType = "income" | "expense" | "transfer";
+
+export type Operation = {
+  id: string;
+  user_id: string;
+  account_id: string;
+  category_id: string | null;
+  type: OperationType;
+  amount: string;
+  occurred_on: string;
+  payee: string | null;
+  description: string | null;
+  transfer_group_id?: string;
+  created_at: string;
+};
+
+export type CreateOperationInput = {
+  account_id: string;
+  category_id?: string | null;
+  type: "income" | "expense";
+  amount: string;
+  occurred_on: string;
+  payee?: string | null;
+  description?: string | null;
+};
+
+export type UpdateOperationInput = {
+  amount: string;
+  category_id?: string | null;
+  occurred_on: string;
+  payee?: string | null;
+  description?: string | null;
+};
+
 export class ApiError extends Error {
   status: number;
 
