@@ -3,7 +3,10 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { AccountSelect } from "@/components/AccountSelect";
+import { CategoryDonut } from "@/components/CategoryDonut";
 import { useAccounts } from "@/hooks/useAccounts";
 import { apiClient } from "@/api/client";
 import { getStatistics } from "@/api/statistics";
@@ -12,10 +15,16 @@ import { toISODate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import type { StatBucket } from "@/api/types";
 
-const BUCKETS: StatBucket[] = ["day", "week", "month", "year"];
+const BUCKETS: { value: StatBucket; label: string }[] = [
+  { value: "day", label: "День" },
+  { value: "week", label: "Неделя" },
+  { value: "month", label: "Месяц" },
+  { value: "year", label: "Год" },
+];
 
 export const StatisticsPage = () => {
-  const { accounts, effectiveAccountId, currency, setSelectedId } = useAccounts();
+  const { accounts, effectiveAccountId, currency, setSelectedId } =
+    useAccounts();
 
   const [from, setFrom] = useState(() => toISODate(30));
   const [to, setTo] = useState(() => toISODate(0));
@@ -42,6 +51,10 @@ export const StatisticsPage = () => {
     0,
   );
 
+  const byCategory = stats?.by_category ?? [];
+  const expenseByCategory = byCategory.filter((c) => c.kind === "expense");
+  const incomeByCategory = byCategory.filter((c) => c.kind === "income");
+
   return (
     <div className="mx-auto max-w-2xl p-4">
       <header className="mb-6 flex items-center justify-between">
@@ -61,20 +74,18 @@ export const StatisticsPage = () => {
       <div className="mb-4 grid grid-cols-2 gap-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="from">С</Label>
-          <input
+          <Input
             id="from"
             type="date"
-            className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
           />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="to">По</Label>
-          <input
+          <Input
             id="to"
             type="date"
-            className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
             value={to}
             onChange={(e) => setTo(e.target.value)}
           />
@@ -83,18 +94,17 @@ export const StatisticsPage = () => {
 
       <div className="mb-6 flex flex-col gap-2">
         <Label htmlFor="bucket">Периодичность</Label>
-        <select
+        <Select
           id="bucket"
-          className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
           value={bucket}
           onChange={(e) => setBucket(e.target.value as StatBucket)}
         >
           {BUCKETS.map((b) => (
-            <option key={b} value={b}>
-              {b}
+            <option key={b.value} value={b.value}>
+              {b.label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {!effectiveAccountId ? (
@@ -125,6 +135,19 @@ export const StatisticsPage = () => {
             </div>
           </div>
 
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <CategoryDonut
+              title="Расходы по категориям"
+              stats={expenseByCategory}
+              currency={currency}
+            />
+            <CategoryDonut
+              title="Доходы по категориям"
+              stats={incomeByCategory}
+              currency={currency}
+            />
+          </div>
+
           {/* Периоды */}
           {byPeriod.length === 0 ? (
             <p className="text-sm text-muted-foreground">
@@ -150,9 +173,7 @@ export const StatisticsPage = () => {
                       className="h-2 rounded bg-emerald-500"
                       style={{
                         width:
-                          max > 0
-                            ? `${(Number(p.income) / max) * 100}%`
-                            : "0%",
+                          max > 0 ? `${(Number(p.income) / max) * 100}%` : "0%",
                       }}
                     />
                     <div

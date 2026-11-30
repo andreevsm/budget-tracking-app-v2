@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { apiClient } from "@/api/client";
@@ -150,9 +151,8 @@ export const AccountsPage = () => {
 
             <div className="flex flex-col gap-2">
               <Label htmlFor="accountType">Тип счёта</Label>
-              <select
+              <Select
                 id="accountType"
-                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
                 value={accountType}
                 onChange={(e) => setAccountType(e.target.value)}
               >
@@ -161,14 +161,13 @@ export const AccountsPage = () => {
                     {t.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div className="flex flex-col gap-2">
               <Label htmlFor="currency">Валюта</Label>
-              <select
+              <Select
                 id="currency"
-                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
               >
@@ -177,7 +176,7 @@ export const AccountsPage = () => {
                     {c.code} — {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {formError && (

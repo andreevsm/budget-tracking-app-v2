@@ -61,9 +61,13 @@ export const HomePage = () => {
             className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
           >
             <div className="min-w-0">
-              <p className="font-medium">{operationTitle(op)}</p>
+              <p className="font-medium">
+                {op.category_id
+                  ? categoryName(op) ?? "Без категории"
+                  : operationTitle(op)}
+              </p>
               <p className="text-sm text-muted-foreground">
-                {categoryName(op) ?? ""}
+                {[op.payee, op.description].filter(Boolean).join(" · ")}
               </p>
             </div>
             <span

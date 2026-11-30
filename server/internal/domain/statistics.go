@@ -1,5 +1,7 @@
 package domain
 
+import "github.com/google/uuid"
+
 type StatBucket string
 
 const (
@@ -24,8 +26,17 @@ type PeriodStat struct {
 	Expense Money `json:"expense"`
 }
 
+type CategoryStat struct {
+	CategoryID   *uuid.UUID    `json:"category_id"`
+	CategoryName string        `json:"category_name"`
+	Kind         OperationType `json:"kind"`
+	Amount       Money         `json:"amount"`
+	Color        *string       `json:"color"`
+}
+
 type PeriodStatistics struct {
-	TotalIncome  Money        `json:"total_income"`
-	TotalExpense Money        `json:"total_expense"`
-	ByPeriod     []PeriodStat `json:"by_period"`
+	TotalIncome  Money          `json:"total_income"`
+	TotalExpense Money          `json:"total_expense"`
+	ByPeriod     []PeriodStat   `json:"by_period"`
+	ByCategory   []CategoryStat `json:"by_category"`
 }

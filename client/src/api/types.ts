@@ -109,8 +109,17 @@ export type PeriodStat = {
   expense: string;
 };
 
+export type CategoryStat = {
+  category_id: string | null;
+  category_name: string;
+  kind: "income" | "expense";
+  amount: string;
+  color: string | null;
+};
+
 export type PeriodStatistics = {
   total_income: string;
   total_expense: string;
   by_period: PeriodStat[];
+  by_category: CategoryStat[];
 };

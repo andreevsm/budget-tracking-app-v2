@@ -1,67 +1,56 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { apiClient } from "@/api/client";
-import { listAccounts } from "@/api/accounts";
-import { listCategories } from "@/api/categories";
-import { deleteOperation, listOperationsByAccount, updateOperation } from "@/api/transactions";
+import { AccountSelect } from "@/components/AccountSelect";
+import { useAccounts } from "@/hooks/useAccounts";
 import { CreateOperationForm } from "@/components/CreateOperationForm";
+import { apiClient } from "@/api/client";
+import { listCategories } from "@/api/categories";
 import {
-  ApiError,
-  type Operation,
-  type UpdateOperationInput,
-} from "@/api/types";
+  deleteOperation,
+  listOperationsByAccount,
+  updateOperation,
+} from "@/api/transactions";
+import { queryKeys } from "@/lib/queryKeys";
+import { getErrorMessage } from "@/lib/errors";
+import { operationTitle } from "@/lib/operations";
+import { type Operation, type UpdateOperationInput } from "@/api/types";
 import { formatMoney } from "@/lib/money";
 
 export const OperationsPage = () => {
   const queryClient = useQueryClient();
-
-  const [accountId, setAccountId] = useState("");
-
-  // 1. Счета и категории — для селектов
-  const { data: accounts = [] } = useQuery({
-    queryKey: ["accounts"],
-    queryFn: () => listAccounts(apiClient),
-  });
+  const { accounts, effectiveAccountId, currency, setSelectedId } =
+    useAccounts();
 
   const { data: categories = [] } = useQuery({
-    queryKey: ["categories"],
+    queryKey: queryKeys.categories,
     queryFn: () => listCategories(apiClient),
   });
 
-  // Если пользователь ещё не выбрал счёт — используем первый
-  const effectiveAccountId = accountId || accounts[0]?.id || "";
-
-  const selectedAccount = accounts.find((a) => a.id === effectiveAccountId);
-  const currency = selectedAccount?.currency ?? "RUB";
-
-  // 2. Список операций выбранного счёта
   const {
     data: operations = [],
     isPending,
     isError,
     error,
   } = useQuery({
-    queryKey: ["transactions", effectiveAccountId],
+    queryKey: queryKeys.transactions(effectiveAccountId),
     queryFn: () => listOperationsByAccount(apiClient, effectiveAccountId),
     enabled: Boolean(effectiveAccountId),
   });
 
-  // 3. Удаление
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteOperation(apiClient, id),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["transactions", effectiveAccountId],
+        queryKey: queryKeys.transactions(effectiveAccountId),
       });
     },
   });
 
-  // 5. Редактирование
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editAmount, setEditAmount] = useState("");
   const [editCategoryId, setEditCategoryId] = useState("");
@@ -85,12 +74,12 @@ export const OperationsPage = () => {
       updateOperation(apiClient, args.id, args.input),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["transactions", effectiveAccountId],
+        queryKey: queryKeys.transactions(effectiveAccountId),
       });
       setEditingId(null);
     },
     onError: (err) => {
-      setEditError(err instanceof ApiError ? err.message : "Сервер недоступен");
+      setEditError(getErrorMessage(err));
     },
   });
 
@@ -128,26 +117,12 @@ export const OperationsPage = () => {
         </Link>
       </header>
 
-      <div className="mb-4 flex flex-col gap-2">
-        <Label htmlFor="account">Счёт</Label>
-        <select
-          id="account"
-          className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
-          value={effectiveAccountId}
-          onChange={(e) => setAccountId(e.target.value)}
-        >
-          <option value="" disabled>
-            Выберите счёт
-          </option>
-          {accounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <AccountSelect
+        accounts={accounts}
+        value={effectiveAccountId}
+        onChange={setSelectedId}
+      />
 
-      {/* Список операций */}
       {!effectiveAccountId ? (
         <p className="text-sm text-muted-foreground">
           {accounts.length === 0
@@ -184,8 +159,7 @@ export const OperationsPage = () => {
                       onChange={(e) => setEditOccurredOn(e.target.value)}
                     />
                   </div>
-                  <select
-                    className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                  <Select
                     value={editCategoryId}
                     onChange={(e) => setEditCategoryId(e.target.value)}
                   >
@@ -197,7 +171,7 @@ export const OperationsPage = () => {
                           {c.name}
                         </option>
                       ))}
-                  </select>
+                  </Select>
                   <Input
                     type="text"
                     value={editPayee}
@@ -214,7 +188,11 @@ export const OperationsPage = () => {
                     <p className="text-sm text-destructive">{editError}</p>
                   )}
                   <div className="flex gap-2">
-                    <Button type="submit" size="sm" disabled={updateMutation.isPending}>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={updateMutation.isPending}
+                    >
                       Сохранить
                     </Button>
                     <Button
@@ -231,16 +209,13 @@ export const OperationsPage = () => {
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-medium">
-                      {op.payee || op.description || "Без названия"}
+                      {op.category_id
+                        ? categories.find((c) => c.id === op.category_id)?.name ??
+                          "Без категории"
+                        : operationTitle(op)}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      {op.occurred_on}
-                      {op.category_id
-                        ? ` · ${
-                            categories.find((c) => c.id === op.category_id)?.name ??
-                            "?"
-                          }`
-                        : ""}
+                      {[op.payee, op.description].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">

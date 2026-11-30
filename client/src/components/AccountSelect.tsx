@@ -1,4 +1,5 @@
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import type { Account } from "@/api/types";
 
 type Props = {
@@ -10,9 +11,8 @@ type Props = {
 export const AccountSelect = ({ accounts, value, onChange }: Props) => (
   <div className="mb-4 flex flex-col gap-2">
     <Label htmlFor="account">Счёт</Label>
-    <select
+    <Select
       id="account"
-      className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
       value={value}
       onChange={(e) => onChange(e.target.value)}
     >
@@ -24,6 +24,6 @@ export const AccountSelect = ({ accounts, value, onChange }: Props) => (
           {a.name}
         </option>
       ))}
-    </select>
+    </Select>
   </div>
 );

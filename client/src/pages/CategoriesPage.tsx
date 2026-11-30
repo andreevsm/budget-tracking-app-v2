@@ -23,7 +23,14 @@ const KINDS = [
   { value: "income", label: "Доход" },
 ] as const;
 
-const PRESET_COLORS = ["", "#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#8b5cf6"];
+const PRESET_COLORS = [
+  "",
+  "#ef4444",
+  "#f59e0b",
+  "#22c55e",
+  "#3b82f6",
+  "#8b5cf6",
+];
 
 export const CategoriesPage = () => {
   const queryClient = useQueryClient();
@@ -47,7 +54,8 @@ export const CategoriesPage = () => {
   const [formError, setFormError] = useState<string | null>(null);
 
   const createCategoryMutation = useMutation({
-    mutationFn: (input: CreateCategoryInput) => createCategory(apiClient, input),
+    mutationFn: (input: CreateCategoryInput) =>
+      createCategory(apiClient, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.categories });
       setName("");
@@ -166,14 +174,14 @@ export const CategoriesPage = () => {
 
             <div className="flex flex-col gap-2">
               <Label>Цвет</Label>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {PRESET_COLORS.map((c) => (
                   <button
                     key={c || "none"}
                     type="button"
                     aria-label={c ? `Цвет ${c}` : "Без цвета"}
                     onClick={() => setColor(c)}
-                    className={`size-7 rounded-full border ${
+                    className={`size-7 cursor-pointer rounded-full border ${
                       color === c
                         ? "border-ring ring-2 ring-ring/50"
                         : "border-border"
@@ -188,6 +196,16 @@ export const CategoriesPage = () => {
                     }}
                   />
                 ))}
+
+                <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-input px-2 py-1 text-sm text-muted-foreground hover:bg-muted">
+                  <input
+                    type="color"
+                    value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : "#3b82f6"}
+                    onChange={(e) => setColor(e.target.value.toUpperCase())}
+                    className="size-6 cursor-pointer rounded border-0 bg-transparent p-0"
+                  />
+                  Свой цвет
+                </label>
               </div>
             </div>
 
@@ -202,7 +220,9 @@ export const CategoriesPage = () => {
               />
             </div>
 
-            {formError && <p className="text-sm text-destructive">{formError}</p>}
+            {formError && (
+              <p className="text-sm text-destructive">{formError}</p>
+            )}
           </CardContent>
 
           <CardFooter>
@@ -211,7 +231,9 @@ export const CategoriesPage = () => {
               className="w-full"
               disabled={createCategoryMutation.isPending}
             >
-              {createCategoryMutation.isPending ? "Создание…" : "Создать категорию"}
+              {createCategoryMutation.isPending
+                ? "Создание…"
+                : "Создать категорию"}
             </Button>
           </CardFooter>
         </form>

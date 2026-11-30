@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/api/client";
 import { listCategories } from "@/api/categories";
@@ -123,9 +124,8 @@ export const CreateOperationForm = ({ accountId, onCreated }: Props) => {
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="category">Категория</Label>
-            <select
+            <Select
               id="category"
-              className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
             >
@@ -135,7 +135,7 @@ export const CreateOperationForm = ({ accountId, onCreated }: Props) => {
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="flex flex-col gap-2">

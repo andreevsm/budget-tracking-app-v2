@@ -92,11 +92,64 @@ func (r *Repository) AccountStatistics(ctx context.Context, accountID, userID uu
 		return domain.PeriodStatistics{}, err
 	}
 
+	byCategory, err := r.AccountStatisticsByCategory(ctx, accountID, userID, from, to)
+	if err != nil {
+		return domain.PeriodStatistics{}, err
+	}
+
 	return domain.PeriodStatistics{
 		TotalIncome:  incomeMoney,
 		TotalExpense: expenseMoney,
 		ByPeriod:     byPeriod,
+		ByCategory:   byCategory,
 	}, nil
+}
+
+func (r *Repository) AccountStatisticsByCategory(ctx context.Context, accountID, userID uuid.UUID, from, to domain.Date) ([]domain.CategoryStat, error) {
+	const query = `
+		SELECT c.id,
+			COALESCE(c.name, 'Без категории'),
+			c.color,
+			t.type,
+			COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE -t.amount END), 0)::numeric(20, 4)
+		FROM transactions t
+		LEFT JOIN categories c ON c.id = t.category_id
+		WHERE t.account_id = $1 AND t.user_id = $2 AND t.deleted_at IS NULL
+			AND t.occurred_on BETWEEN $3 AND $4
+			AND t.type IN ('income', 'expense')
+		GROUP BY c.id, c.name, c.color, t.type
+		ORDER BY t.type, c.name`
+
+	rows, err := r.pool.Query(ctx, query, accountID, userID, from, to)
+	if err != nil {
+		return nil, fmt.Errorf("query category stats: %w", err)
+	}
+
+	defer rows.Close()
+
+	byCategory := make([]domain.CategoryStat, 0)
+
+	for rows.Next() {
+		var stat domain.CategoryStat
+		var amount pgtype.Numeric
+
+		if err := rows.Scan(&stat.CategoryID, &stat.CategoryName, &stat.Color, &stat.Kind, &amount); err != nil {
+			return nil, fmt.Errorf("scan category stat: %w", err)
+		}
+
+		stat.Amount, err = moneyFromNumeric(amount)
+		if err != nil {
+			return nil, err
+		}
+
+		byCategory = append(byCategory, stat)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate category stats: %w", err)
+	}
+
+	return byCategory, nil
 }
 
 func moneyFromNumeric(n pgtype.Numeric) (domain.Money, error) {

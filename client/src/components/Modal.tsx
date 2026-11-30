@@ -25,7 +25,7 @@ export const Modal = ({ title, open, onClose, children }: Props) => {
             type="button"
             aria-label="Закрыть"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground"
+            className="cursor-pointer text-muted-foreground hover:text-foreground"
           >
             ✕
           </button>
