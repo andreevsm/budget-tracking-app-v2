@@ -13,9 +13,10 @@ import { Button } from "@/components/ui/button";
 import { apiClient } from "@/api/client";
 import { listCategories } from "@/api/categories";
 import { createOperation } from "@/api/transactions";
-import { ApiError, type CreateOperationInput } from "@/api/types";
-
-const today = () => new Date().toISOString().slice(0, 10);
+import { queryKeys } from "@/lib/queryKeys";
+import { getErrorMessage } from "@/lib/errors";
+import { todayISO } from "@/lib/dates";
+import type { CreateOperationInput } from "@/api/types";
 
 type Props = {
   accountId: string;
@@ -26,14 +27,14 @@ export const CreateOperationForm = ({ accountId, onCreated }: Props) => {
   const queryClient = useQueryClient();
 
   const { data: categories = [] } = useQuery({
-    queryKey: ["categories"],
+    queryKey: queryKeys.categories,
     queryFn: () => listCategories(apiClient),
   });
 
   const [type, setType] = useState<"income" | "expense">("expense");
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [occurredOn, setOccurredOn] = useState(today);
+  const [occurredOn, setOccurredOn] = useState(todayISO);
   const [payee, setPayee] = useState("");
   const [description, setDescription] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
@@ -41,14 +42,16 @@ export const CreateOperationForm = ({ accountId, onCreated }: Props) => {
   const createMutation = useMutation({
     mutationFn: (input: CreateOperationInput) => createOperation(apiClient, input),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["transactions", accountId] });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.transactions(accountId),
+      });
       setAmount("");
       setPayee("");
       setDescription("");
       onCreated?.();
     },
     onError: (err) => {
-      setFormError(err instanceof ApiError ? err.message : "Сервер недоступен");
+      setFormError(getErrorMessage(err));
     },
   });
 

@@ -14,7 +14,9 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { apiClient } from "@/api/client";
 import { createAccount, listAccounts, listCurrencies } from "@/api/accounts";
-import { ApiError, type CreateAccountInput } from "@/api/types";
+import { queryKeys } from "@/lib/queryKeys";
+import { getErrorMessage } from "@/lib/errors";
+import type { CreateAccountInput } from "@/api/types";
 import { formatMoney } from "@/lib/money";
 
 const ACCOUNT_TYPES = [
@@ -37,12 +39,12 @@ export const AccountsPage = () => {
     isError: accountsError,
     error: accountsErrorObj,
   } = useQuery({
-    queryKey: ["accounts"],
+    queryKey: queryKeys.accounts,
     queryFn: () => listAccounts(apiClient),
   });
 
   const { data: currencies = [] } = useQuery({
-    queryKey: ["currencies"],
+    queryKey: queryKeys.currencies,
     queryFn: () => listCurrencies(apiClient),
   });
 
@@ -55,19 +57,13 @@ export const AccountsPage = () => {
   const createAccountMutation = useMutation({
     mutationFn: (input: CreateAccountInput) => createAccount(apiClient, input),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.accounts });
       setName("");
     },
     onError: (err) => {
-      if (err instanceof ApiError) {
-        if (err.status === 409) {
-          setFormError("Счёт с таким названием уже существует");
-        } else {
-          setFormError(err.message);
-        }
-      } else {
-        setFormError("Сервер недоступен. Попробуйте позже");
-      }
+      setFormError(
+        getErrorMessage(err, "Счёт с таким названием уже существует"),
+      );
     },
   });
 

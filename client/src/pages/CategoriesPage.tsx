@@ -14,7 +14,9 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { apiClient } from "@/api/client";
 import { createCategory, listCategories } from "@/api/categories";
-import { ApiError, type CreateCategoryInput } from "@/api/types";
+import { queryKeys } from "@/lib/queryKeys";
+import { getErrorMessage } from "@/lib/errors";
+import type { CreateCategoryInput } from "@/api/types";
 
 const KINDS = [
   { value: "expense", label: "Расход" },
@@ -33,7 +35,7 @@ export const CategoriesPage = () => {
     isError,
     error,
   } = useQuery({
-    queryKey: ["categories"],
+    queryKey: queryKeys.categories,
     queryFn: () => listCategories(apiClient),
   });
 
@@ -47,21 +49,15 @@ export const CategoriesPage = () => {
   const createCategoryMutation = useMutation({
     mutationFn: (input: CreateCategoryInput) => createCategory(apiClient, input),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["categories"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.categories });
       setName("");
       setIcon("");
       setColor("");
     },
     onError: (err) => {
-      if (err instanceof ApiError) {
-        if (err.status === 409) {
-          setFormError("Категория с таким названием уже существует");
-        } else {
-          setFormError(err.message);
-        }
-      } else {
-        setFormError("Сервер недоступен. Попробуйте позже");
-      }
+      setFormError(
+        getErrorMessage(err, "Категория с таким названием уже существует"),
+      );
     },
   });
 

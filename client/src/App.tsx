@@ -7,6 +7,7 @@ import { AccountsPage } from "@/pages/AccountsPage";
 import { OperationsPage } from "@/pages/OperationsPage";
 import { RequireAuth } from "@/pages/RequireAuth";
 import { CategoriesPage } from "@/pages/CategoriesPage";
+import { StatisticsPage } from "@/pages/StatisticsPage";
 
 import "./App.css";
 
@@ -45,6 +46,14 @@ function App() {
           element={
             <RequireAuth>
               <OperationsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/statistics"
+          element={
+            <RequireAuth>
+              <StatisticsPage />
             </RequireAuth>
           }
         />

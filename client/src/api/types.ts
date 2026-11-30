@@ -100,3 +100,17 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
+
+export type StatBucket = "day" | "week" | "month" | "year";
+
+export type PeriodStat = {
+  period: string;
+  income: string;
+  expense: string;
+};
+
+export type PeriodStatistics = {
+  total_income: string;
+  total_expense: string;
+  by_period: PeriodStat[];
+};
