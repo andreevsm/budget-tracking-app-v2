@@ -8,12 +8,14 @@ import { OperationsPage } from "@/pages/OperationsPage";
 import { RequireAuth } from "@/pages/RequireAuth";
 import { CategoriesPage } from "@/pages/CategoriesPage";
 import { StatisticsPage } from "@/pages/StatisticsPage";
+import { ReloadPrompt } from "@/components/ReloadPrompt";
 
 import "./App.css";
 
 function App() {
   return (
     <>
+      <ReloadPrompt />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
