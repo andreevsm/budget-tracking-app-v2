@@ -6,14 +6,9 @@ export type User = {
   created_at: string;
 };
 
-export type Tokens = {
-  access_token: string;
-  refresh_token: string;
-};
-
 export type AuthResponse = {
   user: User;
-  tokens: Tokens;
+  access_token: string;
 };
 
 export type Account = {

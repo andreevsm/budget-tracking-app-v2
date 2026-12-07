@@ -1,5 +1,11 @@
 import { ApiError } from "./types";
-import { getAccessToken, getRefreshToken, setTokens, clearTokens } from "@/auth/tokenStore";
+import {
+  getAccessToken,
+  setAccessToken,
+  clearAccessToken,
+} from "@/auth/tokenStore";
+
+let refreshPromise: Promise<boolean> | null = null;
 
 export class ApiClient {
   private baseUrl = "/api/v1";
@@ -12,12 +18,10 @@ export class ApiClient {
     const res = await fetch(`${this.baseUrl}${path}`, {
       ...options,
       headers,
+      credentials: "same-origin",
     });
 
     if (!res.ok) {
-      // 5xx (в т.ч. 502/504 от прокси, когда бэкенд лежит) — это не
-      // ошибка запроса, а недоступность сервера: показываем человеческий
-      // текст, а не техническое тело ответа (часто пустое).
       if (res.status >= 500) {
         throw new ApiError(res.status, "Сервер недоступен. Попробуйте позже");
       }
@@ -47,8 +51,6 @@ export class ApiClient {
     try {
       return await this.fetchOnce<T>(path, options, headers);
     } catch (err) {
-      // 401 на auth-эндпоинтах не трогаем: refresh сам не должен рефрешиться,
-      // login/register возвращают 401 как «неверные креды».
       if (
         err instanceof ApiError &&
         err.status === 401 &&
@@ -66,30 +68,43 @@ export class ApiClient {
     options: RequestInit,
     headers: Record<string, string>,
   ): Promise<T> {
-    const refreshToken = getRefreshToken();
+    const refreshed = await this.refreshAccessToken();
 
-    if (!refreshToken) {
+    if (!refreshed) {
       throw new ApiError(401, "unauthorized");
     }
 
+    headers.Authorization = `Bearer ${getAccessToken()}`;
+    return this.fetchOnce<T>(path, options, headers);
+  }
+
+  private refreshAccessToken(): Promise<boolean> {
+    if (!refreshPromise) {
+      refreshPromise = this.doRefresh().finally(() => {
+        refreshPromise = null;
+      });
+    }
+
+    return refreshPromise;
+  }
+
+  private async doRefresh(): Promise<boolean> {
     const res = await fetch(`${this.baseUrl}/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: refreshToken }),
+      credentials: "same-origin",
     });
 
     if (!res.ok) {
-      clearTokens();
-      throw new ApiError(res.status, "unauthorized");
+      clearAccessToken();
+      window.dispatchEvent(new Event("budget:unauthorized"));
+      return false;
     }
 
-    const tokens = (await res.json()) as { access_token: string; refresh_token: string };
-    setTokens(tokens.access_token, tokens.refresh_token);
+    const data = (await res.json()) as { access_token: string };
+    setAccessToken(data.access_token);
 
-    headers.Authorization = `Bearer ${tokens.access_token}`;
-
-    // Повторяем исходный запрос с новым access — ровно один раз.
-    return this.fetchOnce<T>(path, options, headers);
+    return true;
   }
 }
 

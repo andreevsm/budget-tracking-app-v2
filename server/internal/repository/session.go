@@ -52,3 +52,33 @@ func (r *Repository) RevokeSession(ctx context.Context, tokenHash string) error 
 
 	return nil
 }
+
+func (r *Repository) ClaimSession(ctx context.Context, tokenHash string) (uuid.UUID, bool, error) {
+	const query = `UPDATE sessions SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now() RETURNING user_id`
+
+	var userID uuid.UUID
+
+	err := r.pool.QueryRow(ctx, query, tokenHash).Scan(&userID)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return uuid.Nil, false, nil
+		}
+
+		return uuid.Nil, false, fmt.Errorf("claim session: %w", err)
+	}
+
+	return userID, true, nil
+}
+
+func (r *Repository) RevokeAllSessions(ctx context.Context, userID uuid.UUID) error {
+	const query = `UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`
+
+	_, err := r.pool.Exec(ctx, query, userID)
+
+	if err != nil {
+		return fmt.Errorf("revoke all sessions: %w", err)
+	}
+
+	return nil
+}

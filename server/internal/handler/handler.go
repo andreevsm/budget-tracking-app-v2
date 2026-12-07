@@ -4,18 +4,20 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"budget/internal/service"
 )
 
 type Handler struct {
-	serv   *service.Service
-	logger *slog.Logger
-	secret string
+	serv         *service.Service
+	logger       *slog.Logger
+	secret       string
+	cookieSecure bool
 }
 
-func New(serv *service.Service, logger *slog.Logger, secret string) *Handler {
-	return &Handler{serv: serv, logger: logger, secret: secret}
+func New(serv *service.Service, logger *slog.Logger, secret string, cookieSecure bool) *Handler {
+	return &Handler{serv: serv, logger: logger, secret: secret, cookieSecure: cookieSecure}
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {
@@ -32,10 +34,15 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.Handle("POST /api/v1/transfers", requireAuth(h.secret)(http.HandlerFunc(h.createTransfer)))
 	mux.Handle("GET /api/v1/accounts/{accountID}/statistics", requireAuth(h.secret)(http.HandlerFunc(h.getAccountStatistics)))
 
-	mux.HandleFunc("POST /api/v1/auth/register", h.register)
-	mux.HandleFunc("POST /api/v1/auth/login", h.login)
-	mux.HandleFunc("POST /api/v1/auth/refresh", h.refresh)
-	mux.HandleFunc("POST /api/v1/auth/logout", h.logout)
+	// Rate limit: login/register — против перебора паролей и CPU-DoS через bcrypt;
+	// refresh — отдельный, более щадящий лимит (клиент рефрешит при каждом протухании access).
+	authLimiter := newRateLimiter(10, time.Minute)
+	refreshLimiter := newRateLimiter(120, time.Minute)
+
+	mux.HandleFunc("POST /api/v1/auth/register", authLimiter.middleware("register", h.register))
+	mux.HandleFunc("POST /api/v1/auth/login", authLimiter.middleware("login", h.login))
+	mux.HandleFunc("POST /api/v1/auth/refresh", refreshLimiter.middleware("refresh", h.refresh))
+	mux.HandleFunc("POST /api/v1/auth/logout", authLimiter.middleware("logout", h.logout))
 }
 
 func (h *Handler) writeJSON(w http.ResponseWriter, status int, v any) {

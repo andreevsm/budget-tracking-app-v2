@@ -8,11 +8,12 @@ import (
 )
 
 type Config struct {
-	Addr       string
-	DSN        string
-	JWTSecret  string
-	AccessTTL  time.Duration
-	RefreshTTL time.Duration
+	Addr         string
+	DSN          string
+	JWTSecret    string
+	AccessTTL    time.Duration
+	RefreshTTL   time.Duration
+	CookieSecure bool
 }
 
 func Load() (Config, error) {
@@ -60,5 +61,13 @@ func Load() (Config, error) {
 		}
 	}
 
-	return Config{Addr: ":" + strconv.Itoa(addr), DSN: dsn, AccessTTL: accessTTL, RefreshTTL: refreshTTL}, nil
+	cookieSecure := false
+
+	if v := os.Getenv("COOKIE_SECURE"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			cookieSecure = b
+		}
+	}
+
+	return Config{Addr: ":" + strconv.Itoa(addr), DSN: dsn, JWTSecret: jwtSecret, AccessTTL: accessTTL, RefreshTTL: refreshTTL, CookieSecure: cookieSecure}, nil
 }

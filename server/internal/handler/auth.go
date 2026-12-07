@@ -3,7 +3,6 @@ package handler
 import (
 	"budget/internal/domain"
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -19,14 +18,8 @@ const userIDKey ctxKey = "userID"
 func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 	var in domain.RegisterInput
 
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
-	err := decoder.Decode(&in)
-
-	if err != nil {
-		h.logger.Warn("failed to decode user", "error", err)
-		http.Error(w, "failed to decode user", http.StatusBadRequest)
+	if err := h.decodeJSON(w, r, &in); err != nil {
+		h.writeDecodeError(w, err, "failed to decode user")
 		return
 	}
 
@@ -37,6 +30,10 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, domain.ErrInvalidInput):
 			h.logger.Warn("wrong input", "error", err)
 			http.Error(w, "wrong input", http.StatusBadRequest)
+
+		case errors.Is(err, domain.ErrInvalidReference):
+			h.logger.Warn("invalid reference", "error", err)
+			http.Error(w, "invalid reference", http.StatusBadRequest)
 
 		case errors.Is(err, domain.ErrEmailTaken):
 			h.logger.Warn("email already exists", "error", err)
@@ -50,24 +47,19 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.setRefreshCookie(w, tokens.RefreshToken)
 	h.logger.Info("user created", "id", user.ID)
 	h.writeJSON(w, http.StatusCreated, map[string]any{
-		"user":   user,
-		"tokens": tokens,
+		"user":         user,
+		"access_token": tokens.AccessToken,
 	})
 }
 
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	var in domain.LoginInput
 
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
-	err := decoder.Decode(&in)
-
-	if err != nil {
-		h.logger.Warn("failed to decode user", "error", err)
-		http.Error(w, "failed to decode user", http.StatusBadRequest)
+	if err := h.decodeJSON(w, r, &in); err != nil {
+		h.writeDecodeError(w, err, "failed to decode user")
 		return
 	}
 
@@ -91,28 +83,23 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.setRefreshCookie(w, tokens.RefreshToken)
 	h.logger.Info("user logged in", "id", user.ID)
 	h.writeJSON(w, http.StatusOK, map[string]any{
-		"user":   user,
-		"tokens": tokens,
+		"user":         user,
+		"access_token": tokens.AccessToken,
 	})
 }
 
 func (h *Handler) refresh(w http.ResponseWriter, r *http.Request) {
-	var in domain.RefreshInput
+	refreshToken := h.readRefreshCookie(r)
 
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
-	err := decoder.Decode(&in)
-
-	if err != nil {
-		h.logger.Warn("failed to decode user", "error", err)
-		http.Error(w, "failed to decode user", http.StatusBadRequest)
+	if refreshToken == "" {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
-	tokens, err := h.serv.Refresh(r.Context(), in.RefreshToken)
+	tokens, err := h.serv.Refresh(r.Context(), refreshToken)
 
 	if err != nil {
 		switch {
@@ -128,32 +115,25 @@ func (h *Handler) refresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.setRefreshCookie(w, tokens.RefreshToken)
 	h.logger.Info("tokens refreshed")
-	h.writeJSON(w, http.StatusOK, tokens)
+	h.writeJSON(w, http.StatusOK, map[string]any{
+		"access_token": tokens.AccessToken,
+	})
 }
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
-	var in domain.LogoutInput
+	refreshToken := h.readRefreshCookie(r)
 
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
-	err := decoder.Decode(&in)
-
-	if err != nil {
-		h.logger.Warn("failed to decode user", "error", err)
-		http.Error(w, "failed to decode user", http.StatusBadRequest)
-		return
+	if refreshToken != "" {
+		if err := h.serv.Logout(r.Context(), refreshToken); err != nil {
+			h.logger.Error("logout failed", "error", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
+		}
 	}
 
-	err = h.serv.Logout(r.Context(), in.RefreshToken)
-
-	if err != nil {
-		h.logger.Error("logout failed", "error", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
-	}
-
+	h.clearRefreshCookie(w)
 	h.logger.Info("user logout")
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -173,14 +153,19 @@ func requireAuth(secret string) func(http.Handler) http.Handler {
 
 			token, err := jwt.Parse(tokenArr[1], func(t *jwt.Token) (any, error) {
 				return []byte(secret), nil
-			}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
+			}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}), jwt.WithExpirationRequired())
 
 			if err != nil || token == nil || !token.Valid {
 				http.Error(w, "unauthorized", http.StatusUnauthorized)
 				return
 			}
 
-			claims := token.Claims.(jwt.MapClaims)
+			claims, ok := token.Claims.(jwt.MapClaims)
+
+			if !ok {
+				http.Error(w, "unauthorized", http.StatusUnauthorized)
+				return
+			}
 
 			if claims["type"] != "access" {
 				http.Error(w, "unauthorized", http.StatusUnauthorized)

@@ -1,24 +1,34 @@
 package domain
 
 import (
-	"math"
+	"math/big"
+	"regexp"
 	"strconv"
 )
 
 type Money string
 
+var (
+	moneyRe     = regexp.MustCompile(`^-?\d+(\.\d{1,4})?$`)
+	maxAbsMoney = mustRat("9999999999999999.9999")
+)
+
+func mustRat(s string) *big.Rat {
+	r, _ := new(big.Rat).SetString(s)
+	return r
+}
+
 func (m Money) Valid() bool {
-	if m == "" {
+	if m == "" || !moneyRe.MatchString(string(m)) {
 		return false
 	}
 
-	n, err := strconv.ParseFloat(string(m), 64)
-
-	if err != nil {
+	rat, ok := new(big.Rat).SetString(string(m))
+	if !ok {
 		return false
 	}
 
-	return !math.IsNaN(n) && !math.IsInf(n, 0)
+	return new(big.Rat).Abs(rat).Cmp(maxAbsMoney) <= 0
 }
 
 func (m Money) Negated() Money {

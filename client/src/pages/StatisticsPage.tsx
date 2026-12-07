@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { buttonVariants } from "@/components/ui/button-variants";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -56,13 +54,8 @@ export const StatisticsPage = () => {
   const incomeByCategory = byCategory.filter((c) => c.kind === "income");
 
   return (
-    <div className="mx-auto max-w-2xl p-4">
-      <header className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-medium">Статистика</h1>
-        <Link to="/" className={buttonVariants({ variant: "ghost" })}>
-          На главную
-        </Link>
-      </header>
+    <div className="mx-auto max-w-2xl p-4 pb-24 md:pb-4">
+      <h1 className="mb-6 text-2xl font-medium">Статистика</h1>
 
       <AccountSelect
         accounts={accounts}

@@ -46,8 +46,13 @@ func (r *Repository) CreateUser(ctx context.Context, in domain.RegisterInput, pa
 	}
 
 	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
-		if pgErr.Code == "23505" {
+		switch pgErr.Code {
+		case "23505":
 			return domain.User{}, fmt.Errorf("insert user: %w: %v", domain.ErrEmailTaken, err)
+		case "23503":
+			if pgErr.ConstraintName == "users_base_currency_fkey" {
+				return domain.User{}, fmt.Errorf("insert user: %w: %v", domain.ErrInvalidReference, err)
+			}
 		}
 	}
 

@@ -1,13 +1,17 @@
-import { getRefreshToken } from "@/auth/tokenStore";
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
-import { Navigate } from "react-router-dom";
 
 export const RequireAuth = ({ children }: { children: ReactNode }) => {
-  const isAuthenticated = Boolean(getRefreshToken());
+  const navigate = useNavigate();
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
+  useEffect(() => {
+    const onUnauthorized = () => navigate("/login", { replace: true });
+
+    window.addEventListener("budget:unauthorized", onUnauthorized);
+    return () =>
+      window.removeEventListener("budget:unauthorized", onUnauthorized);
+  }, [navigate]);
 
   return <>{children}</>;
 };

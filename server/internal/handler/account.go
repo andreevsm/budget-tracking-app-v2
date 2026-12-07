@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 
@@ -13,14 +12,8 @@ import (
 func (h *Handler) createAccount(w http.ResponseWriter, r *http.Request) {
 	var in domain.CreateAccountInput
 
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
-	err := decoder.Decode(&in)
-
-	if err != nil {
-		h.logger.Warn("failed to decode account", "error", err)
-		http.Error(w, "failed to decode account", http.StatusBadRequest)
+	if err := h.decodeJSON(w, r, &in); err != nil {
+		h.writeDecodeError(w, err, "failed to decode account")
 		return
 	}
 

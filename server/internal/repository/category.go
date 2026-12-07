@@ -74,3 +74,17 @@ func (r *Repository) ListCategories(ctx context.Context, userID uuid.UUID) ([]do
 
 	return categories, nil
 }
+
+func (r *Repository) CategoryBelongsToUser(ctx context.Context, categoryID, userID uuid.UUID) (bool, error) {
+	const query = `SELECT EXISTS(SELECT 1 FROM categories WHERE id = $1 AND user_id = $2 AND NOT is_archived)`
+
+	var exists bool
+
+	err := r.pool.QueryRow(ctx, query, categoryID, userID).Scan(&exists)
+
+	if err != nil {
+		return false, fmt.Errorf("category exists: %w", err)
+	}
+
+	return exists, nil
+}

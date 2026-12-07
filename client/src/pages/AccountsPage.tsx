@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Card,
@@ -12,7 +11,6 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { buttonVariants } from "@/components/ui/button-variants";
 import { apiClient } from "@/api/client";
 import { createAccount, listAccounts, listCurrencies } from "@/api/accounts";
 import { queryKeys } from "@/lib/queryKeys";
@@ -91,13 +89,8 @@ export const AccountsPage = () => {
     ACCOUNT_TYPES.find((t) => t.value === type)?.label ?? type;
 
   return (
-    <div className="mx-auto max-w-2xl p-4">
-      <header className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-medium">Счета</h1>
-        <Link to="/" className={buttonVariants({ variant: "ghost" })}>
-          На главную
-        </Link>
-      </header>
+    <div className="mx-auto max-w-2xl p-4 pb-24 md:pb-4">
+      <h1 className="mb-6 text-2xl font-medium">Счета</h1>
 
       {accountsPending ? (
         <p className="text-sm text-muted-foreground">Загрузка…</p>

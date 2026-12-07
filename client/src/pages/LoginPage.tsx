@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { cn } from "cn";
 import {
   Card,
   CardHeader,
@@ -10,10 +11,11 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { apiClient } from "@/api/client";
 import { login } from "@/api/auth";
 import { ApiError } from "@/api/types";
-import { setTokens } from "@/auth/tokenStore";
+import { setAccessToken } from "@/auth/tokenStore";
 
 export const LoginPage = () => {
   const [email, setEmail] = useState("");
@@ -24,7 +26,6 @@ export const LoginPage = () => {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
-    // 1. Валидация до отправки
     if (!email.trim() || !password) {
       setError("Заполните email и пароль");
       return;
@@ -34,13 +35,11 @@ export const LoginPage = () => {
       return;
     }
 
-    // 2. Запрос на сервер
     try {
-      const { tokens } = await login(apiClient, email, password);
-      setTokens(tokens.access_token, tokens.refresh_token);
+      const { access_token } = await login(apiClient, email, password);
+      setAccessToken(access_token);
       navigate("/");
     } catch (err) {
-      // 3. Обработка ошибок
       if (err instanceof ApiError) {
         if (err.status === 401) {
           setError("Неверный email или пароль");
@@ -54,7 +53,7 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-dvh items-center justify-center overflow-hidden p-4">
       <Card className="w-full max-w-sm">
         <form onSubmit={handleSubmit}>
           <CardHeader>
@@ -86,10 +85,16 @@ export const LoginPage = () => {
             {error && <p className="text-sm text-destructive">{error}</p>}
           </CardContent>
 
-          <CardFooter>
+          <CardFooter className="flex-col gap-3">
             <Button type="submit" className="w-full">
               Войти
             </Button>
+            <Link
+              to="/register"
+              className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+            >
+              Зарегистрироваться
+            </Link>
           </CardFooter>
         </form>
       </Card>

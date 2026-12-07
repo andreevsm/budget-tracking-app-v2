@@ -1,5 +1,5 @@
 import type { ApiClient } from "./client";
-import type { AuthResponse, Tokens } from "./types";
+import type { AuthResponse } from "./types";
 
 export const login = (client: ApiClient, email: string, password: string) => {
   return client.request<AuthResponse>("/auth/login", {
@@ -26,20 +26,6 @@ export const register = (
   });
 };
 
-export const refresh = (client: ApiClient, refreshToken: string) => {
-  return client.request<Tokens>("/auth/refresh", {
-    method: "POST",
-    body: JSON.stringify({
-      refresh_token: refreshToken,
-    }),
-  });
-};
-
-export const logout = (client: ApiClient, refreshToken: string) => {
-  return client.request<void>("/auth/logout", {
-    method: "POST",
-    body: JSON.stringify({
-      refresh_token: refreshToken,
-    }),
-  });
+export const logout = (client: ApiClient) => {
+  return client.request<void>("/auth/logout", { method: "POST" });
 };

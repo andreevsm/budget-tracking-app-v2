@@ -1,10 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { buttonVariants } from "@/components/ui/button-variants";
 import { AccountSelect } from "@/components/AccountSelect";
 import { useAccounts } from "@/hooks/useAccounts";
 import { CreateOperationForm } from "@/components/CreateOperationForm";
@@ -109,13 +107,8 @@ export const OperationsPage = () => {
   };
 
   return (
-    <div className="mx-auto max-w-2xl p-4">
-      <header className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-medium">Операции</h1>
-        <Link to="/" className={buttonVariants({ variant: "ghost" })}>
-          На главную
-        </Link>
-      </header>
+    <div className="mx-auto max-w-2xl p-4 pb-24 md:pb-4">
+      <h1 className="mb-6 text-2xl font-medium">Операции</h1>
 
       <AccountSelect
         accounts={accounts}

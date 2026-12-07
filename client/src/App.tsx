@@ -8,6 +8,7 @@ import { OperationsPage } from "@/pages/OperationsPage";
 import { RequireAuth } from "@/pages/RequireAuth";
 import { CategoriesPage } from "@/pages/CategoriesPage";
 import { StatisticsPage } from "@/pages/StatisticsPage";
+import { AppLayout } from "@/components/AppLayout";
 import { ReloadPrompt } from "@/components/ReloadPrompt";
 
 import "./App.css";
@@ -19,46 +20,13 @@ function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route
-          path="/"
-          element={
-            <RequireAuth>
-              <HomePage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/accounts"
-          element={
-            <RequireAuth>
-              <AccountsPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/categories"
-          element={
-            <RequireAuth>
-              <CategoriesPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/operations"
-          element={
-            <RequireAuth>
-              <OperationsPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/statistics"
-          element={
-            <RequireAuth>
-              <StatisticsPage />
-            </RequireAuth>
-          }
-        />
+        <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/accounts" element={<AccountsPage />} />
+          <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/operations" element={<OperationsPage />} />
+          <Route path="/statistics" element={<StatisticsPage />} />
+        </Route>
       </Routes>
     </>
   );

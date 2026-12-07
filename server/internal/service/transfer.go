@@ -9,6 +9,10 @@ import (
 )
 
 func (s *Service) CreateTransfer(ctx context.Context, userID uuid.UUID, in domain.CreateTransferInput) (uuid.UUID, error) {
+	if !in.Amount.Valid() {
+		return uuid.UUID{}, fmt.Errorf("create transfer: %w: %v", domain.ErrInvalidInput, "amount must be correct")
+	}
+
 	if in.Amount.Sign() != 1 {
 		return uuid.UUID{}, fmt.Errorf("create transfer: %w: %v", domain.ErrInvalidInput, "amount must be > 0")
 	}

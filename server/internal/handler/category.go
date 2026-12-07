@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 
@@ -13,14 +12,8 @@ import (
 func (h *Handler) createCategory(w http.ResponseWriter, r *http.Request) {
 	var in domain.CreateCategoryInput
 
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
-	err := decoder.Decode(&in)
-
-	if err != nil {
-		h.logger.Warn("failed to decode category", "error", err)
-		http.Error(w, "failed to decode category", http.StatusBadRequest)
+	if err := h.decodeJSON(w, r, &in); err != nil {
+		h.writeDecodeError(w, err, "failed to decode category")
 		return
 	}
 

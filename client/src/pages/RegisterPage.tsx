@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { apiClient } from "@/api/client";
 import { register } from "@/api/auth";
 import { ApiError } from "@/api/types";
-import { setTokens } from "@/auth/tokenStore";
+import { setAccessToken } from "@/auth/tokenStore";
 
 const CURRENCIES = ["RUB", "USD", "EUR", "KZT", "BYN", "UZS"];
 
@@ -29,7 +29,6 @@ export const RegisterPage = () => {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
-    // 1. Валидация до отправки
     if (!email.trim() || !password || !displayName.trim()) {
       setError("Заполните все поля");
       return;
@@ -43,19 +42,17 @@ export const RegisterPage = () => {
       return;
     }
 
-    // 2. Запрос на сервер
     try {
-      const { tokens } = await register(
+      const { access_token } = await register(
         apiClient,
         email,
         password,
         displayName,
         baseCurrency,
       );
-      setTokens(tokens.access_token, tokens.refresh_token);
+      setAccessToken(access_token);
       navigate("/");
     } catch (err) {
-      // 3. Обработка ошибок
       if (err instanceof ApiError) {
         if (err.status === 409) {
           setError("Такой email уже зарегистрирован");
@@ -69,7 +66,7 @@ export const RegisterPage = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-dvh items-center justify-center overflow-hidden p-4">
       <Card className="w-full max-w-sm">
         <form onSubmit={handleSubmit}>
           <CardHeader>

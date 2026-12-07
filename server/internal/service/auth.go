@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/mail"
+	"regexp"
 	"strings"
 	"time"
 
@@ -15,6 +16,8 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
+
+var currencyRe = regexp.MustCompile(`^[A-Z]{3}$`)
 
 func (s *Service) issueTokens(ctx context.Context, userID uuid.UUID) (domain.Tokens, error) {
 	claims := jwt.MapClaims{
@@ -59,8 +62,16 @@ func (s *Service) Register(ctx context.Context, in domain.RegisterInput) (domain
 		return domain.User{}, domain.Tokens{}, fmt.Errorf("register user: %w: %v", domain.ErrInvalidInput, "password must be > 8")
 	}
 
+	if len(in.Password) > 72 {
+		return domain.User{}, domain.Tokens{}, fmt.Errorf("register user: %w: %v", domain.ErrInvalidInput, "password must be at most 72 bytes")
+	}
+
 	if in.DisplayName == "" {
 		return domain.User{}, domain.Tokens{}, fmt.Errorf("register user: %w: %v", domain.ErrInvalidInput, "display_name is empty")
+	}
+
+	if !currencyRe.MatchString(in.BaseCurrency) {
+		return domain.User{}, domain.Tokens{}, fmt.Errorf("register user: %w: %v", domain.ErrInvalidInput, "base_currency must be a 3-letter uppercase code")
 	}
 
 	in.Email = strings.ToLower(strings.TrimSpace(addr.Address))
@@ -118,21 +129,23 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (domain.Toke
 	sum := sha256.Sum256([]byte(refreshToken))
 	tokenHash := hex.EncodeToString(sum[:])
 
-	sess, err := s.repo.GetSessionByHash(ctx, tokenHash)
+	userID, claimed, err := s.repo.ClaimSession(ctx, tokenHash)
 
 	if err != nil {
-		return domain.Tokens{}, fmt.Errorf("refresh: %w", domain.ErrUnauthorized)
-	}
-
-	if sess.RevokedAt != nil || time.Now().After(sess.ExpiresAt) {
-		return domain.Tokens{}, fmt.Errorf("refresh: %w", domain.ErrUnauthorized)
-	}
-
-	if err := s.repo.RevokeSession(ctx, tokenHash); err != nil {
 		return domain.Tokens{}, fmt.Errorf("refresh: %w", err)
 	}
 
-	tokens, err := s.issueTokens(ctx, sess.UserID)
+	if !claimed {
+		if sess, findErr := s.repo.GetSessionByHash(ctx, tokenHash); findErr == nil && sess.RevokedAt != nil {
+			if revokeErr := s.repo.RevokeAllSessions(ctx, sess.UserID); revokeErr != nil {
+				return domain.Tokens{}, fmt.Errorf("refresh: %w", revokeErr)
+			}
+		}
+
+		return domain.Tokens{}, fmt.Errorf("refresh: %w", domain.ErrUnauthorized)
+	}
+
+	tokens, err := s.issueTokens(ctx, userID)
 	if err != nil {
 		return domain.Tokens{}, fmt.Errorf("refresh: %w", err)
 	}

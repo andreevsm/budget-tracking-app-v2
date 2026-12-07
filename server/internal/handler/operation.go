@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 
@@ -13,14 +12,8 @@ import (
 func (h *Handler) createOperation(w http.ResponseWriter, r *http.Request) {
 	var in domain.CreateOperationInput
 
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
-	err := decoder.Decode(&in)
-
-	if err != nil {
-		h.logger.Warn("failed to decode operation", "error", err)
-		http.Error(w, "failed to decode operation", http.StatusBadRequest)
+	if err := h.decodeJSON(w, r, &in); err != nil {
+		h.writeDecodeError(w, err, "failed to decode operation")
 		return
 	}
 
@@ -141,12 +134,8 @@ func (h *Handler) updateOperation(w http.ResponseWriter, r *http.Request) {
 
 	var in domain.UpdateOperationInput
 
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
-	if err := decoder.Decode(&in); err != nil {
-		h.logger.Warn("failed to decode operation", "error", err)
-		http.Error(w, "failed to decode operation", http.StatusBadRequest)
+	if err := h.decodeJSON(w, r, &in); err != nil {
+		h.writeDecodeError(w, err, "failed to decode operation")
 		return
 	}
 

@@ -39,6 +39,18 @@ func (s *Service) CreateOperation(ctx context.Context, userID uuid.UUID, in doma
 		return domain.Operation{}, fmt.Errorf("create operation: %w: %v", domain.ErrAccountNotFound, "account doesn't exist")
 	}
 
+	if in.CategoryID != nil {
+		categoryExists, err := s.repo.CategoryBelongsToUser(ctx, *in.CategoryID, userID)
+
+		if err != nil {
+			return domain.Operation{}, err
+		}
+
+		if !categoryExists {
+			return domain.Operation{}, fmt.Errorf("create operation: %w: %v", domain.ErrInvalidInput, "category doesn't exist or belongs to another user")
+		}
+	}
+
 	operation, err := s.repo.CreateOperation(ctx, userID, domain.CreateOperationInput{
 		AccountID:   in.AccountID,
 		CategoryID:  in.CategoryID,
@@ -110,6 +122,18 @@ func (s *Service) UpdateOperation(ctx context.Context, userID, operationID uuid.
 
 	if !in.OccurredOn.Valid() {
 		return domain.Operation{}, fmt.Errorf("update operation: %w: %v", domain.ErrInvalidInput, "occurred_on must be correct")
+	}
+
+	if in.CategoryID != nil {
+		categoryExists, err := s.repo.CategoryBelongsToUser(ctx, *in.CategoryID, userID)
+
+		if err != nil {
+			return domain.Operation{}, err
+		}
+
+		if !categoryExists {
+			return domain.Operation{}, fmt.Errorf("update operation: %w: %v", domain.ErrInvalidInput, "category doesn't exist or belongs to another user")
+		}
 	}
 
 	if existing.Type == domain.Transfer && existing.TransferGroupID != nil {

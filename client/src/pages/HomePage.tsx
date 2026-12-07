@@ -1,9 +1,7 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { buttonVariants } from "@/components/ui/button-variants";
 import { Modal } from "@/components/Modal";
 import { CreateOperationForm } from "@/components/CreateOperationForm";
 import { AccountSelect } from "@/components/AccountSelect";
@@ -16,15 +14,13 @@ import { toISODate } from "@/lib/dates";
 import { operationTitle } from "@/lib/operations";
 import type { Operation } from "@/api/types";
 import { formatMoney } from "@/lib/money";
-import { clearTokens } from "@/auth/tokenStore";
 
 const TODAY = toISODate(0);
 const YESTERDAY = toISODate(1);
 
 export const HomePage = () => {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const { accounts, effectiveAccountId, currency, setSelectedId } = useAccounts();
+  const { accounts, effectiveAccountId, currency, setSelectedId } =
+    useAccounts();
 
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -63,7 +59,7 @@ export const HomePage = () => {
             <div className="min-w-0">
               <p className="font-medium">
                 {op.category_id
-                  ? categoryName(op) ?? "Без категории"
+                  ? (categoryName(op) ?? "Без категории")
                   : operationTitle(op)}
               </p>
               <p className="text-sm text-muted-foreground">
@@ -82,44 +78,8 @@ export const HomePage = () => {
       </div>
     );
 
-  const handleLogout = () => {
-    clearTokens();
-    queryClient.clear();
-    navigate("/login");
-  };
-
   return (
-    <div className="mx-auto max-w-2xl p-4">
-      <header className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-medium">Главная</h1>
-        <div className="flex gap-2">
-          <Link to="/accounts" className={buttonVariants({ variant: "outline" })}>
-            Счета
-          </Link>
-          <Link
-            to="/categories"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Категории
-          </Link>
-          <Link
-            to="/operations"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Операции
-          </Link>
-          <Link
-            to="/statistics"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Статистика
-          </Link>
-          <Button type="button" variant="ghost" onClick={handleLogout}>
-            Выйти
-          </Button>
-        </div>
-      </header>
-
+    <div className="mx-auto max-w-2xl p-4 pb-24 md:pb-4">
       <AccountSelect
         accounts={accounts}
         value={effectiveAccountId}

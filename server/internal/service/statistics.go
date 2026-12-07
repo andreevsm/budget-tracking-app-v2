@@ -4,9 +4,13 @@ import (
 	"budget/internal/domain"
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+// maxStatsSpan — максимальная ширина интервала from..to в статистике.
+const maxStatsSpan = 5 * 365 * 24 * time.Hour
 
 func (s *Service) AccountStatistics(ctx context.Context, userID, accountID uuid.UUID, from, to domain.Date, bucket domain.StatBucket) (domain.PeriodStatistics, error) {
 	if !from.Valid() || !to.Valid() {
@@ -15,6 +19,13 @@ func (s *Service) AccountStatistics(ctx context.Context, userID, accountID uuid.
 
 	if from > to {
 		return domain.PeriodStatistics{}, fmt.Errorf("account statistics: %w: %v", domain.ErrInvalidInput, "from must not be after to")
+	}
+
+	fromTime, _ := time.Parse("2006-01-02", string(from))
+	toTime, _ := time.Parse("2006-01-02", string(to))
+
+	if toTime.Sub(fromTime) > maxStatsSpan {
+		return domain.PeriodStatistics{}, fmt.Errorf("account statistics: %w: %v", domain.ErrInvalidInput, "date range too large (max 5 years)")
 	}
 
 	if !bucket.Valid() {
