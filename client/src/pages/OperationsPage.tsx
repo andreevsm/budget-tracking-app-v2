@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/Modal";
 import { AccountSelect } from "@/components/AccountSelect";
 import { useAccounts } from "@/hooks/useAccounts";
 import { CreateOperationForm } from "@/components/CreateOperationForm";
@@ -50,6 +51,7 @@ export const OperationsPage = () => {
   });
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const [editAmount, setEditAmount] = useState("");
   const [editCategoryId, setEditCategoryId] = useState("");
   const [editOccurredOn, setEditOccurredOn] = useState("");
@@ -109,6 +111,16 @@ export const OperationsPage = () => {
   return (
     <div className="mx-auto max-w-2xl p-4">
       <h1 className="mb-6 text-2xl font-medium">Операции</h1>
+
+      <div className="mb-6 flex justify-end">
+        <Button
+          type="button"
+          disabled={!effectiveAccountId}
+          onClick={() => setCreateOpen(true)}
+        >
+          Создать операцию
+        </Button>
+      </div>
 
       <AccountSelect
         accounts={accounts}
@@ -203,8 +215,8 @@ export const OperationsPage = () => {
                   <div className="min-w-0">
                     <p className="font-medium">
                       {op.category_id
-                        ? categories.find((c) => c.id === op.category_id)?.name ??
-                          "Без категории"
+                        ? (categories.find((c) => c.id === op.category_id)
+                            ?.name ?? "Без категории")
                         : operationTitle(op)}
                     </p>
                     <p className="text-sm text-muted-foreground">
@@ -247,10 +259,16 @@ export const OperationsPage = () => {
         </section>
       )}
 
-      {/* Форма создания */}
-      <div className="mt-6">
-        <CreateOperationForm accountId={effectiveAccountId} />
-      </div>
+      <Modal
+        title="Новая операция"
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+      >
+        <CreateOperationForm
+          accountId={effectiveAccountId}
+          onCreated={() => setCreateOpen(false)}
+        />
+      </Modal>
     </div>
   );
 };

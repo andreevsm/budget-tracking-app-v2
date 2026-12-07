@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/Modal";
@@ -86,11 +87,14 @@ export const HomePage = () => {
         onChange={setSelectedId}
       />
 
-      <div className="mb-6 flex justify-end">
-        <Button type="button" onClick={() => setModalOpen(true)}>
-          + Добавить операцию
-        </Button>
-      </div>
+      <Button
+        type="button"
+        onClick={() => setModalOpen(true)}
+        aria-label="Добавить операцию"
+        className="fixed bottom-20 right-4 z-20 size-14 rounded-full p-0 shadow-lg md:bottom-6 md:right-6"
+      >
+        <Plus className="size-6" />
+      </Button>
 
       {!effectiveAccountId ? (
         <p className="text-sm text-muted-foreground">

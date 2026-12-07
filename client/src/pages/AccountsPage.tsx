@@ -1,16 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardFooter,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/Modal";
 import { apiClient } from "@/api/client";
 import { createAccount, listAccounts, listCurrencies } from "@/api/accounts";
 import { queryKeys } from "@/lib/queryKeys";
@@ -52,12 +47,14 @@ export const AccountsPage = () => {
   const [accountType, setAccountType] = useState<string>("checking");
   const [currency, setCurrency] = useState("RUB");
   const [formError, setFormError] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
 
   const createAccountMutation = useMutation({
     mutationFn: (input: CreateAccountInput) => createAccount(apiClient, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.accounts });
       setName("");
+      setModalOpen(false);
     },
     onError: (err) => {
       setFormError(
@@ -92,6 +89,12 @@ export const AccountsPage = () => {
     <div className="mx-auto max-w-2xl p-4">
       <h1 className="mb-6 text-2xl font-medium">Счета</h1>
 
+      <div className="mb-6 flex justify-end">
+        <Button type="button" onClick={() => setModalOpen(true)}>
+          Создать счёт
+        </Button>
+      </div>
+
       {accountsPending ? (
         <p className="text-sm text-muted-foreground">Загрузка…</p>
       ) : accountsError ? (
@@ -124,13 +127,13 @@ export const AccountsPage = () => {
         </section>
       )}
 
-      <Card className="mt-6">
+      <Modal
+        title="Новый счёт"
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+      >
         <form onSubmit={handleSubmit}>
-          <CardHeader>
-            <CardTitle>Новый счёт</CardTitle>
-          </CardHeader>
-
-          <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="name">Название</Label>
               <Input
@@ -175,9 +178,7 @@ export const AccountsPage = () => {
             {formError && (
               <p className="text-sm text-destructive">{formError}</p>
             )}
-          </CardContent>
 
-          <CardFooter>
             <Button
               type="submit"
               className="w-full"
@@ -185,9 +186,9 @@ export const AccountsPage = () => {
             >
               {createAccountMutation.isPending ? "Создание…" : "Создать счёт"}
             </Button>
-          </CardFooter>
+          </div>
         </form>
-      </Card>
+      </Modal>
     </div>
   );
 };

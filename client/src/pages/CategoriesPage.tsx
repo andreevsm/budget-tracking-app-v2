@@ -1,15 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardFooter,
-} from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/Modal";
 import { apiClient } from "@/api/client";
 import { createCategory, listCategories } from "@/api/categories";
 import { queryKeys } from "@/lib/queryKeys";
@@ -50,6 +44,7 @@ export const CategoriesPage = () => {
   const [color, setColor] = useState("");
   const [icon, setIcon] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
 
   const createCategoryMutation = useMutation({
     mutationFn: (input: CreateCategoryInput) =>
@@ -59,6 +54,7 @@ export const CategoriesPage = () => {
       setName("");
       setIcon("");
       setColor("");
+      setModalOpen(false);
     },
     onError: (err) => {
       setFormError(
@@ -120,6 +116,12 @@ export const CategoriesPage = () => {
     <div className="mx-auto max-w-2xl p-4">
       <h1 className="mb-6 text-2xl font-medium">Категории</h1>
 
+      <div className="mb-6 flex justify-end">
+        <Button type="button" onClick={() => setModalOpen(true)}>
+          Создать категорию
+        </Button>
+      </div>
+
       {isPending ? (
         <p className="text-sm text-muted-foreground">Загрузка…</p>
       ) : isError ? (
@@ -131,13 +133,13 @@ export const CategoriesPage = () => {
         </div>
       )}
 
-      <Card className="mt-6">
+      <Modal
+        title="Новая категория"
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+      >
         <form onSubmit={handleSubmit}>
-          <CardHeader>
-            <CardTitle>Новая категория</CardTitle>
-          </CardHeader>
-
-          <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="name">Название</Label>
               <Input
@@ -216,9 +218,7 @@ export const CategoriesPage = () => {
             {formError && (
               <p className="text-sm text-destructive">{formError}</p>
             )}
-          </CardContent>
 
-          <CardFooter>
             <Button
               type="submit"
               className="w-full"
@@ -228,9 +228,9 @@ export const CategoriesPage = () => {
                 ? "Создание…"
                 : "Создать категорию"}
             </Button>
-          </CardFooter>
+          </div>
         </form>
-      </Card>
+      </Modal>
     </div>
   );
 };
