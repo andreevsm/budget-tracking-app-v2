@@ -51,8 +51,8 @@ export const AppLayout = () => {
     );
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur">
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <header className="shrink-0 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between px-4">
           <Link to="/" className="text-base font-semibold">
             Бюджет
@@ -83,11 +83,11 @@ export const AppLayout = () => {
         </div>
       </header>
 
-      <main className="flex-1">
+      <main className="flex-1 overflow-y-auto">
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 backdrop-blur md:hidden">
+      <nav className="shrink-0 border-t bg-background/95 backdrop-blur md:hidden">
         <div className="grid grid-cols-5">
           {NAV_ITEMS.map((item) => (
             <NavLink

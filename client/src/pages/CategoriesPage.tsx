@@ -117,7 +117,7 @@ export const CategoriesPage = () => {
   );
 
   return (
-    <div className="mx-auto max-w-2xl p-4 pb-24 md:pb-4">
+    <div className="mx-auto max-w-2xl p-4">
       <h1 className="mb-6 text-2xl font-medium">Категории</h1>
 
       {isPending ? (

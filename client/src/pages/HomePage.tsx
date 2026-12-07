@@ -79,7 +79,7 @@ export const HomePage = () => {
     );
 
   return (
-    <div className="mx-auto max-w-2xl p-4 pb-24 md:pb-4">
+    <div className="mx-auto max-w-2xl p-4">
       <AccountSelect
         accounts={accounts}
         value={effectiveAccountId}
