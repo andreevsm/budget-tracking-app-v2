@@ -85,8 +85,12 @@ jobs:
 
       - name: Deploy backend binary
         run: |
+          # scp не может перезаписать запущенный бинарник (ETXTBSY).
+          # Пишем во временный файл и атомарно меняем его местами с работающим.
           scp -i ~/.ssh/deploy_key deploy/backend/budget-server \
-            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/srv/budget/budget-server"
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/srv/budget/budget-server.new" &&
+          ssh -i ~/.ssh/deploy_key "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "mv /srv/budget/budget-server.new /srv/budget/budget-server"
 
       - name: Restart backend service
         run: |
