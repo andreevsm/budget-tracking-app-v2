@@ -86,11 +86,12 @@ jobs:
       - name: Deploy backend binary
         run: |
           # scp не может перезаписать запущенный бинарник (ETXTBSY).
-          # Пишем во временный файл и атомарно меняем его местами с работающим.
+          # Пишем во временный файл, атомарно меняем местами и ставим +x
+          # (артефакты GitHub Actions не сохраняют бит исполняемости).
           scp -i ~/.ssh/deploy_key deploy/backend/budget-server \
             "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/srv/budget/budget-server.new" &&
           ssh -i ~/.ssh/deploy_key "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
-            "mv /srv/budget/budget-server.new /srv/budget/budget-server"
+            "mv /srv/budget/budget-server.new /srv/budget/budget-server && chmod +x /srv/budget/budget-server"
 
       - name: Restart backend service
         run: |
@@ -106,7 +107,7 @@ jobs:
       - name: Verify backend is healthy
         run: |
           ssh -i ~/.ssh/deploy_key "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
-            "curl -fsS http://127.0.0.1:8080/health" || exit 1
+            "for i in \$(seq 1 10); do curl -fsS http://127.0.0.1:8080/health && exit 0; sleep 1; done; echo 'health check failed'; journalctl -u budget --no-pager -n 50; exit 1"
 
       - name: Verify frontend is served (nginx on :80)
         run: |
