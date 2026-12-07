@@ -14,7 +14,7 @@ jobs:
       run:
         working-directory: server
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-go@v5
         with:
@@ -24,7 +24,7 @@ jobs:
         run: go build -o budget-server ./cmd/server
 
       - name: Upload binary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: budget-server
           path: server/budget-server
@@ -37,9 +37,9 @@ jobs:
       run:
         working-directory: client
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -52,7 +52,7 @@ jobs:
         run: npm run build
 
       - name: Upload static files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: frontend-dist
           path: client/dist
@@ -65,13 +65,13 @@ jobs:
     environment: production
     steps:
       - name: Download backend
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           name: budget-server
           path: deploy/backend
 
       - name: Download frontend
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           name: frontend-dist
           path: deploy/frontend
