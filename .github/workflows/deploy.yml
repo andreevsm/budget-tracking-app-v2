@@ -1,0 +1,110 @@
+name: Deploy to VPS
+
+# Деплой при каждом push в main.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {} # возможность запустить вручную из UI Actions
+
+jobs:
+  build-backend:
+    name: Build backend (linux/amd64)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+
+      - name: Build binary
+        run: go build -o budget-server ./cmd/server
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: budget-server
+          path: server/budget-server
+          if-no-files-found: error
+
+  build-frontend:
+    name: Build frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Build static files
+        run: npm run build
+
+      - name: Upload static files
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: client/dist
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+    needs: [build-backend, build-frontend]
+    environment: production
+    steps:
+      - name: Download backend
+        uses: actions/download-artifact@v4
+        with:
+          name: budget-server
+          path: deploy/backend
+
+      - name: Download frontend
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: deploy/frontend
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Deploy backend binary
+        run: |
+          scp -i ~/.ssh/deploy_key deploy/backend/budget-server \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/srv/budget/budget-server"
+
+      - name: Restart backend service
+        run: |
+          ssh -i ~/.ssh/deploy_key "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "systemctl restart budget && systemctl --no-pager --lines=20 status budget"
+
+      - name: Deploy frontend static files
+        run: |
+          # --delete убирает старые (хэшированные) ассеты, оставшиеся с прошлых билдов
+          rsync -avz --delete -e "ssh -i ~/.ssh/deploy_key" deploy/frontend/ \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/srv/budget/www/"
+
+      - name: Verify backend is healthy
+        run: |
+          ssh -i ~/.ssh/deploy_key "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "curl -fsS http://127.0.0.1:8080/health" || exit 1
+
+      - name: Verify frontend is served (nginx on :80)
+        run: |
+          ssh -i ~/.ssh/deploy_key "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "code=\$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/); echo \"nginx -> \$code\"; [ \"\$code\" = 200 ]"
