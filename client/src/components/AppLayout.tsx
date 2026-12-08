@@ -46,7 +46,7 @@ export const AppLayout = () => {
 
   const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
-      "flex items-center justify-center py-4 transition-colors",
+      "flex items-center justify-center py-5 transition-colors",
       isActive ? "text-primary" : "text-muted-foreground",
     );
 
