@@ -46,7 +46,7 @@ export const AppLayout = () => {
 
   const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
-      "flex flex-col items-center gap-1 py-2 text-[11px] font-medium transition-colors",
+      "flex items-center justify-center py-3 transition-colors",
       isActive ? "text-primary" : "text-muted-foreground",
     );
 
@@ -95,9 +95,9 @@ export const AppLayout = () => {
               to={item.to}
               end={item.to === "/"}
               className={mobileLinkClass}
+              aria-label={item.label}
             >
-              <item.icon className="size-5" />
-              {item.label}
+              <item.icon className="size-6" />
             </NavLink>
           ))}
         </div>
