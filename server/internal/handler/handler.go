@@ -14,10 +14,11 @@ type Handler struct {
 	logger       *slog.Logger
 	secret       string
 	cookieSecure bool
+	refreshTTL   time.Duration
 }
 
-func New(serv *service.Service, logger *slog.Logger, secret string, cookieSecure bool) *Handler {
-	return &Handler{serv: serv, logger: logger, secret: secret, cookieSecure: cookieSecure}
+func New(serv *service.Service, logger *slog.Logger, secret string, cookieSecure bool, refreshTTL time.Duration) *Handler {
+	return &Handler{serv: serv, logger: logger, secret: secret, cookieSecure: cookieSecure, refreshTTL: refreshTTL}
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {

@@ -65,7 +65,7 @@ func main() {
 		})
 	})
 
-	h := handler.New(serv, logger, conf.JWTSecret, conf.CookieSecure)
+	h := handler.New(serv, logger, conf.JWTSecret, conf.CookieSecure, conf.RefreshTTL)
 	h.Register(mux)
 
 	srv := &http.Server{

@@ -12,6 +12,7 @@ func (h *Handler) setRefreshCookie(w http.ResponseWriter, refresh string) {
 		HttpOnly: true,
 		Secure:   h.cookieSecure,
 		SameSite: http.SameSiteStrictMode,
+		MaxAge:   int(h.refreshTTL.Seconds()),
 	})
 }
 
