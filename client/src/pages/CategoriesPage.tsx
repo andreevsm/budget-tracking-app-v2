@@ -4,25 +4,25 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/Modal";
+import { CategoryColorPicker } from "@/components/CategoryColorPicker";
 import { apiClient } from "@/api/client";
-import { createCategory, listCategories } from "@/api/categories";
+import {
+  createCategory,
+  listCategories,
+  updateCategory,
+} from "@/api/categories";
 import { queryKeys } from "@/lib/queryKeys";
 import { getErrorMessage } from "@/lib/errors";
-import type { CreateCategoryInput } from "@/api/types";
+import type {
+  Category,
+  CreateCategoryInput,
+  UpdateCategoryInput,
+} from "@/api/types";
 
 const KINDS = [
   { value: "expense", label: "Расход" },
   { value: "income", label: "Доход" },
 ] as const;
-
-const PRESET_COLORS = [
-  "",
-  "#ef4444",
-  "#f59e0b",
-  "#22c55e",
-  "#3b82f6",
-  "#8b5cf6",
-];
 
 export const CategoriesPage = () => {
   const queryClient = useQueryClient();
@@ -63,7 +63,7 @@ export const CategoriesPage = () => {
     },
   });
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleCreateSubmit = (e: FormEvent) => {
     e.preventDefault();
 
     if (!name.trim()) {
@@ -77,6 +77,53 @@ export const CategoriesPage = () => {
       kind,
       color: color || null,
       icon: icon.trim() || null,
+    });
+  };
+
+  const [editing, setEditing] = useState<Category | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editColor, setEditColor] = useState("");
+  const [editIcon, setEditIcon] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+
+  const startEdit = (category: Category) => {
+    setEditing(category);
+    setEditName(category.name);
+    setEditColor(category.color ?? "");
+    setEditIcon(category.icon ?? "");
+    setEditError(null);
+  };
+
+  const updateMutation = useMutation({
+    mutationFn: (args: { id: string; input: UpdateCategoryInput }) =>
+      updateCategory(apiClient, args.id, args.input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.categories });
+      setEditing(null);
+    },
+    onError: (err) => {
+      setEditError(
+        getErrorMessage(err, "Категория с таким названием уже существует"),
+      );
+    },
+  });
+
+  const handleEditSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setEditError(null);
+
+    if (!editName.trim()) {
+      setEditError("Введите название категории");
+      return;
+    }
+
+    updateMutation.mutate({
+      id: editing!.id,
+      input: {
+        name: editName.trim(),
+        color: editColor || null,
+        icon: editIcon.trim() || null,
+      },
     });
   };
 
@@ -106,6 +153,16 @@ export const CategoriesPage = () => {
                 {category.icon}
               </span>
             )}
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              className="ml-auto"
+              aria-label={`Редактировать категорию ${category.name}`}
+              onClick={() => startEdit(category)}
+            >
+              ✎
+            </Button>
           </div>
         ))
       )}
@@ -138,7 +195,7 @@ export const CategoriesPage = () => {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
       >
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleCreateSubmit}>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="name">Название</Label>
@@ -167,42 +224,7 @@ export const CategoriesPage = () => {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <Label>Цвет</Label>
-              <div className="flex flex-wrap items-center gap-2">
-                {PRESET_COLORS.map((c) => (
-                  <button
-                    key={c || "none"}
-                    type="button"
-                    aria-label={c ? `Цвет ${c}` : "Без цвета"}
-                    onClick={() => setColor(c)}
-                    className={`size-7 cursor-pointer rounded-full border ${
-                      color === c
-                        ? "border-ring ring-2 ring-ring/50"
-                        : "border-border"
-                    }`}
-                    style={{
-                      backgroundColor: c || "transparent",
-                      ...(c === "" && {
-                        backgroundImage:
-                          "linear-gradient(45deg, #ef4444 25%, transparent 25%, transparent 75%, #ef4444 75%)",
-                        backgroundSize: "6px 6px",
-                      }),
-                    }}
-                  />
-                ))}
-
-                <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-input px-2 py-1 text-sm text-muted-foreground hover:bg-muted">
-                  <input
-                    type="color"
-                    value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : "#3b82f6"}
-                    onChange={(e) => setColor(e.target.value.toUpperCase())}
-                    className="size-6 cursor-pointer rounded border-0 bg-transparent p-0"
-                  />
-                  Свой цвет
-                </label>
-              </div>
-            </div>
+            <CategoryColorPicker value={color} onChange={setColor} />
 
             <div className="flex flex-col gap-2">
               <Label htmlFor="icon">Иконка</Label>
@@ -227,6 +249,58 @@ export const CategoriesPage = () => {
               {createCategoryMutation.isPending
                 ? "Создание…"
                 : "Создать категорию"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        title="Редактировать категорию"
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+      >
+        <form onSubmit={handleEditSubmit}>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editName">Название</Label>
+              <Input
+                id="editName"
+                type="text"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label>Тип</Label>
+              <p className="text-sm text-muted-foreground">
+                {editing?.kind === "income" ? "Доход" : "Расход"}
+              </p>
+            </div>
+
+            <CategoryColorPicker value={editColor} onChange={setEditColor} />
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editIcon">Иконка</Label>
+              <Input
+                id="editIcon"
+                type="text"
+                placeholder="Например, 🍎 или название иконки"
+                value={editIcon}
+                onChange={(e) => setEditIcon(e.target.value)}
+              />
+            </div>
+
+            {editError && (
+              <p className="text-sm text-destructive">{editError}</p>
+            )}
+
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={updateMutation.isPending}
+            >
+              {updateMutation.isPending ? "Сохранение…" : "Сохранить"}
             </Button>
           </div>
         </form>

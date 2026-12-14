@@ -77,3 +77,31 @@ func (s *Service) ListCategories(ctx context.Context, userID uuid.UUID) ([]domai
 
 	return categories, nil
 }
+
+func (s *Service) UpdateCategory(ctx context.Context, userID uuid.UUID, categoryID string, in domain.UpdateCategoryInput) (domain.Category, error) {
+	categoryUUID, err := uuid.Parse(categoryID)
+	if err != nil || categoryUUID == uuid.Nil {
+		return domain.Category{}, fmt.Errorf("update category: %w: %v", domain.ErrInvalidInput, "category_id is not correct")
+	}
+
+	name := strings.TrimSpace(in.Name)
+	if name == "" {
+		return domain.Category{}, fmt.Errorf("update category: %w: %v", domain.ErrInvalidInput, "name should not be empty")
+	}
+
+	if utf8.RuneCountInString(name) > 100 {
+		return domain.Category{}, fmt.Errorf("update category: %w: %v", domain.ErrInvalidInput, "name length should be at most 100 characters")
+	}
+
+	category, err := s.repo.UpdateCategory(ctx, categoryUUID, userID, domain.UpdateCategoryInput{
+		Name:  name,
+		Color: in.Color,
+		Icon:  in.Icon,
+	})
+
+	if err != nil {
+		return domain.Category{}, err
+	}
+
+	return category, nil
+}

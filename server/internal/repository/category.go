@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"budget/internal/domain"
@@ -87,4 +88,28 @@ func (r *Repository) CategoryBelongsToUser(ctx context.Context, categoryID, user
 	}
 
 	return exists, nil
+}
+
+func (r *Repository) UpdateCategory(ctx context.Context, categoryID, userID uuid.UUID, in domain.UpdateCategoryInput) (domain.Category, error) {
+	const query = `UPDATE categories SET name = $2, color = $3, icon = $4 WHERE id = $1 AND user_id = $5 AND NOT is_archived RETURNING id, name, user_id, kind, color, icon, parent_id, created_at`
+
+	var category domain.Category
+
+	err := r.pool.QueryRow(ctx, query, categoryID, in.Name, in.Color, in.Icon, userID).Scan(&category.ID, &category.Name, &category.UserID, &category.Kind, &category.Color, &category.Icon, &category.ParentID, &category.CreatedAt)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.Category{}, fmt.Errorf("update category: %w", domain.ErrCategoryNotFound)
+		}
+
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
+			if pgErr.Code == "23505" {
+				return domain.Category{}, fmt.Errorf("update category: %w: %v", domain.ErrDuplicateName, err)
+			}
+		}
+
+		return domain.Category{}, fmt.Errorf("update category: %w", err)
+	}
+
+	return category, nil
 }

@@ -61,6 +61,12 @@ export type CreateCategoryInput = {
   parent_id?: string | null;
 };
 
+export type UpdateCategoryInput = {
+  name: string;
+  color?: string | null;
+  icon?: string | null;
+};
+
 export type OperationType = "income" | "expense" | "transfer";
 
 export type Operation = {

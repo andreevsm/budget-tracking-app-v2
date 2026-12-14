@@ -85,3 +85,45 @@ func (h *Handler) listCategories(w http.ResponseWriter, r *http.Request) {
 
 	h.writeJSON(w, http.StatusOK, categories)
 }
+
+func (h *Handler) updateCategory(w http.ResponseWriter, r *http.Request) {
+	userID, ok := r.Context().Value(userIDKey).(uuid.UUID)
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	var in domain.UpdateCategoryInput
+
+	if err := h.decodeJSON(w, r, &in); err != nil {
+		h.writeDecodeError(w, err, "failed to decode category")
+		return
+	}
+
+	category, err := h.serv.UpdateCategory(r.Context(), userID, r.PathValue("categoryID"), in)
+
+	if err != nil {
+		switch {
+		case errors.Is(err, domain.ErrInvalidInput):
+			h.logger.Warn("wrong input", "error", err)
+			http.Error(w, "wrong input", http.StatusBadRequest)
+
+		case errors.Is(err, domain.ErrDuplicateName):
+			h.logger.Warn("duplicate name rejected", "error", err)
+			http.Error(w, "name already exists", http.StatusConflict)
+
+		case errors.Is(err, domain.ErrCategoryNotFound):
+			h.logger.Warn("category not found", "error", err)
+			http.Error(w, "category not found", http.StatusNotFound)
+
+		default:
+			h.logger.Error("update category failed", "error", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+		}
+
+		return
+	}
+
+	h.logger.Info("category updated", "id", category.ID)
+	h.writeJSON(w, http.StatusOK, category)
+}

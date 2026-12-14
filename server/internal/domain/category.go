@@ -1,10 +1,13 @@
 package domain
 
 import (
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+var ErrCategoryNotFound = errors.New("category not found")
 
 type Category struct {
 	ID        string        `json:"id"`
