@@ -1,8 +1,5 @@
 name: Apply DB schema
 
-# Разовое применение db/schema.sql к базе на VPS.
-# Запускается вручную из UI GitHub Actions (кнопка «Run workflow»),
-# потому что локальный SSH к серверу закрыт политиками.
 on:
   workflow_dispatch: {}
 
