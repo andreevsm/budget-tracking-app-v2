@@ -7,6 +7,7 @@ import { Modal } from "@/components/Modal";
 import { AccountSelect } from "@/components/AccountSelect";
 import { useAccounts } from "@/hooks/useAccounts";
 import { CreateOperationForm } from "@/components/CreateOperationForm";
+import { CategoryLabel } from "@/components/CategoryLabel";
 import { apiClient } from "@/api/client";
 import { listCategories } from "@/api/categories";
 import {
@@ -214,23 +215,27 @@ export const OperationsPage = () => {
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-medium">
-                      {op.category_id
-                        ? (categories.find((c) => c.id === op.category_id)
-                            ?.name ?? "Без категории")
-                        : operationTitle(op)}
+                      <CategoryLabel
+                        category={
+                          op.category_id
+                            ? categories.find(
+                                (c) => c.id === op.category_id,
+                              )
+                            : undefined
+                        }
+                        fallback={
+                          op.category_id
+                            ? "Без категории"
+                            : operationTitle(op)
+                        }
+                      />
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {[op.payee, op.description].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span
-                      className={`font-medium ${
-                        op.type === "expense"
-                          ? "text-destructive"
-                          : "text-emerald-600"
-                      }`}
-                    >
+                    <span className="font-medium text-foreground">
                       {formatMoney(op.amount, currency)}
                     </span>
                     {op.type !== "transfer" && (

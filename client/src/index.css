@@ -127,4 +127,12 @@
   html {
     @apply font-sans;
   }
+  /* Нативный date-инпут имеет intrinsic min-width и не умеет сжиматься;
+     иначе в узких контейнерах (модалка, сетка) он вылезает и обрезается. */
+  input[type="date"] {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
 }

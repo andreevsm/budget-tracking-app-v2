@@ -5,6 +5,7 @@ import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/Modal";
 import { CreateOperationForm } from "@/components/CreateOperationForm";
+import { CategoryLabel } from "@/components/CategoryLabel";
 import { AccountSelect } from "@/components/AccountSelect";
 import { useAccounts } from "@/hooks/useAccounts";
 import { apiClient } from "@/api/client";
@@ -15,9 +16,6 @@ import { toISODate } from "@/lib/dates";
 import { operationTitle } from "@/lib/operations";
 import type { Operation } from "@/api/types";
 import { formatMoney } from "@/lib/money";
-
-const TODAY = toISODate(0);
-const YESTERDAY = toISODate(1);
 
 export const HomePage = () => {
   const { accounts, effectiveAccountId, currency, setSelectedId } =
@@ -41,11 +39,16 @@ export const HomePage = () => {
     enabled: Boolean(effectiveAccountId),
   });
 
-  const todayOps = operations.filter((op) => op.occurred_on === TODAY);
-  const yesterdayOps = operations.filter((op) => op.occurred_on === YESTERDAY);
+  const today = toISODate(0);
+  const yesterday = toISODate(1);
 
-  const categoryName = (op: Operation) =>
-    categories.find((c) => c.id === op.category_id)?.name;
+  const todayOps = operations.filter((op) => op.occurred_on === today);
+  const yesterdayOps = operations.filter((op) => op.occurred_on === yesterday);
+
+  const categoryOf = (op: Operation) =>
+    op.category_id
+      ? categories.find((c) => c.id === op.category_id)
+      : undefined;
 
   const renderList = (list: Operation[]) =>
     list.length === 0 ? (
@@ -59,19 +62,18 @@ export const HomePage = () => {
           >
             <div className="min-w-0">
               <p className="font-medium">
-                {op.category_id
-                  ? (categoryName(op) ?? "Без категории")
-                  : operationTitle(op)}
+                <CategoryLabel
+                  category={categoryOf(op)}
+                  fallback={
+                    op.category_id ? "Без категории" : operationTitle(op)
+                  }
+                />
               </p>
               <p className="text-sm text-muted-foreground">
                 {[op.payee, op.description].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <span
-              className={`shrink-0 font-medium ${
-                op.type === "expense" ? "text-destructive" : "text-emerald-600"
-              }`}
-            >
+            <span className="shrink-0 font-medium text-foreground">
               {formatMoney(op.amount, currency)}
             </span>
           </div>

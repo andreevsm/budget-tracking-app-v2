@@ -121,12 +121,15 @@ CREATE TABLE IF NOT EXISTS accounts (
     opening_balance      NUMERIC(20, 4) NOT NULL DEFAULT 0,
     opening_balance_date DATE NOT NULL DEFAULT CURRENT_DATE,
     credit_limit         NUMERIC(20, 4),
+    is_main              BOOLEAN NOT NULL DEFAULT false,
     is_archived          BOOLEAN NOT NULL DEFAULT false,
     created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (user_id, name),
     CHECK (account_type = 'credit_card' OR credit_limit IS NULL)
 );
+
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS is_main BOOLEAN NOT NULL DEFAULT false;
 
 CREATE INDEX IF NOT EXISTS idx_accounts_user ON accounts (user_id) WHERE NOT is_archived;
 

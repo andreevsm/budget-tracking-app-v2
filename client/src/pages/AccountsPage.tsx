@@ -7,10 +7,20 @@ import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/Modal";
 import { apiClient } from "@/api/client";
-import { createAccount, listAccounts, listCurrencies } from "@/api/accounts";
+import {
+  createAccount,
+  deleteAccount,
+  listAccounts,
+  listCurrencies,
+  updateAccount,
+} from "@/api/accounts";
 import { queryKeys } from "@/lib/queryKeys";
 import { getErrorMessage } from "@/lib/errors";
-import type { CreateAccountInput } from "@/api/types";
+import type {
+  Account,
+  CreateAccountInput,
+  UpdateAccountInput,
+} from "@/api/types";
 import { formatMoney } from "@/lib/money";
 
 const ACCOUNT_TYPES = [
@@ -42,19 +52,19 @@ export const AccountsPage = () => {
     queryFn: () => listCurrencies(apiClient),
   });
 
-  // 2. Запись: создание счёта + инвалидация кэша, чтобы список перезагрузился
+  // 2. Запись: создание счёта
   const [name, setName] = useState("");
   const [accountType, setAccountType] = useState<string>("checking");
   const [currency, setCurrency] = useState("RUB");
   const [formError, setFormError] = useState<string | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
 
   const createAccountMutation = useMutation({
     mutationFn: (input: CreateAccountInput) => createAccount(apiClient, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.accounts });
       setName("");
-      setModalOpen(false);
+      setCreateOpen(false);
     },
     onError: (err) => {
       setFormError(
@@ -63,7 +73,7 @@ export const AccountsPage = () => {
     },
   });
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleCreateSubmit = (e: FormEvent) => {
     e.preventDefault();
 
     if (!name.trim()) {
@@ -79,6 +89,78 @@ export const AccountsPage = () => {
     });
   };
 
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editCurrency, setEditCurrency] = useState("RUB");
+  const [editBalance, setEditBalance] = useState("");
+  const [editIsMain, setEditIsMain] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+
+  const startEdit = (account: Account) => {
+    setEditingId(account.id);
+    setEditName(account.name);
+    setEditCurrency(account.currency);
+    setEditBalance(account.opening_balance);
+    setEditIsMain(account.is_main);
+    setEditError(null);
+  };
+
+  const updateMutation = useMutation({
+    mutationFn: (args: { id: string; input: UpdateAccountInput }) =>
+      updateAccount(apiClient, args.id, args.input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.accounts });
+      setEditingId(null);
+    },
+    onError: (err) => {
+      setEditError(
+        getErrorMessage(err, "Счёт с таким названием уже существует"),
+      );
+    },
+  });
+
+  const handleEditSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setEditError(null);
+
+    if (!editName.trim()) {
+      setEditError("Введите название счёта");
+      return;
+    }
+
+    const num = Number(editBalance);
+    if (editBalance.trim() === "" || Number.isNaN(num)) {
+      setEditError("Введите корректный баланс");
+      return;
+    }
+
+    updateMutation.mutate({
+      id: editingId!,
+      input: {
+        name: editName.trim(),
+        currency: editCurrency,
+        opening_balance: String(num),
+        is_main: editIsMain,
+      },
+    });
+  };
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteAccount(apiClient, id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.accounts });
+    },
+  });
+
+  const handleDelete = (account: Account) => {
+    const confirmed = window.confirm(
+      `Удалить счёт «${account.name}»? Его история операций останется в базе, но счёт скроется из списка.`,
+    );
+    if (confirmed) {
+      deleteMutation.mutate(account.id);
+    }
+  };
+
   const currencySymbol = (code: string) =>
     currencies.find((c) => c.code === code)?.symbol ?? code;
 
@@ -90,7 +172,7 @@ export const AccountsPage = () => {
       <h1 className="mb-6 text-2xl font-medium">Счета</h1>
 
       <div className="mb-6 flex justify-end">
-        <Button type="button" onClick={() => setModalOpen(true)}>
+        <Button type="button" onClick={() => setCreateOpen(true)}>
           Создать счёт
         </Button>
       </div>
@@ -108,18 +190,45 @@ export const AccountsPage = () => {
           ) : (
             accounts!.map((account) => (
               <Card key={account.id}>
-                <CardContent className="flex items-center justify-between py-3">
-                  <div>
-                    <p className="font-medium">{account.name}</p>
+                <CardContent className="flex items-center justify-between gap-2 py-3">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 font-medium">
+                      <span className="truncate">{account.name}</span>
+                      {account.is_main && (
+                        <span className="shrink-0 rounded-full bg-primary/20 px-2 py-0.5 text-xs font-medium text-primary">
+                          Основной
+                        </span>
+                      )}
+                    </p>
                     <p className="text-sm text-muted-foreground">
                       {accountTypeLabel(account.account_type)} ·{" "}
                       {account.currency}
                     </p>
                   </div>
-                  <p className="font-medium">
-                    {formatMoney(account.opening_balance, account.currency)}{" "}
-                    {currencySymbol(account.currency)}
-                  </p>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <p className="font-medium">
+                      {formatMoney(account.opening_balance, account.currency)}{" "}
+                      {currencySymbol(account.currency)}
+                    </p>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={`Редактировать счёт ${account.name}`}
+                      onClick={() => startEdit(account)}
+                    >
+                      ✎
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={`Удалить счёт ${account.name}`}
+                      onClick={() => handleDelete(account)}
+                    >
+                      ✕
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             ))
@@ -129,10 +238,10 @@ export const AccountsPage = () => {
 
       <Modal
         title="Новый счёт"
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
       >
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleCreateSubmit}>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="name">Название</Label>
@@ -185,6 +294,75 @@ export const AccountsPage = () => {
               disabled={createAccountMutation.isPending}
             >
               {createAccountMutation.isPending ? "Создание…" : "Создать счёт"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        title="Редактировать счёт"
+        open={editingId !== null}
+        onClose={() => setEditingId(null)}
+      >
+        <form onSubmit={handleEditSubmit}>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editName">Название</Label>
+              <Input
+                id="editName"
+                type="text"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editCurrency">Валюта</Label>
+              <Select
+                id="editCurrency"
+                value={editCurrency}
+                onChange={(e) => setEditCurrency(e.target.value)}
+              >
+                {currencies.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} — {c.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editBalance">Баланс на счёте</Label>
+              <Input
+                id="editBalance"
+                type="number"
+                step="0.01"
+                placeholder="0.00"
+                value={editBalance}
+                onChange={(e) => setEditBalance(e.target.value)}
+              />
+            </div>
+
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={editIsMain}
+                onChange={(e) => setEditIsMain(e.target.checked)}
+                className="size-4 cursor-pointer accent-primary"
+              />
+              Основной счёт (показывать первым)
+            </label>
+
+            {editError && (
+              <p className="text-sm text-destructive">{editError}</p>
+            )}
+
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={updateMutation.isPending}
+            >
+              {updateMutation.isPending ? "Сохранение…" : "Сохранить"}
             </Button>
           </div>
         </form>

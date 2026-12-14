@@ -98,3 +98,55 @@ func (s *Service) ListAccounts(ctx context.Context, userID uuid.UUID) ([]domain.
 
 	return accounts, nil
 }
+
+func (s *Service) UpdateAccount(ctx context.Context, userID uuid.UUID, accountID string, in domain.UpdateAccountInput) (domain.Account, error) {
+	accountUUID, err := uuid.Parse(accountID)
+	if err != nil || accountUUID == uuid.Nil {
+		return domain.Account{}, fmt.Errorf("update account: %w: %v", domain.ErrInvalidInput, "account_id is not correct")
+	}
+
+	name := strings.TrimSpace(in.Name)
+	if name == "" {
+		return domain.Account{}, fmt.Errorf("update account: %w: %v", domain.ErrInvalidInput, "name should not be empty")
+	}
+
+	if utf8.RuneCountInString(name) > 100 {
+		return domain.Account{}, fmt.Errorf("update account: %w: %v", domain.ErrInvalidInput, "name length should be at most 100 characters")
+	}
+
+	if utf8.RuneCountInString(in.Currency) != 3 {
+		return domain.Account{}, fmt.Errorf("update account: %w: %v", domain.ErrInvalidInput, "currency should have 3 chars")
+	}
+
+	for _, char := range in.Currency {
+		if char < 'A' || char > 'Z' {
+			return domain.Account{}, fmt.Errorf("update account: %w: %v", domain.ErrInvalidInput, "currency must contain only uppercase letters")
+		}
+	}
+
+	if !in.OpeningBalance.Valid() {
+		return domain.Account{}, fmt.Errorf("update account: %w: %v", domain.ErrInvalidInput, "opening_balance must be correct")
+	}
+
+	account, err := s.repo.UpdateAccount(ctx, accountUUID, userID, domain.UpdateAccountInput{
+		Name:           name,
+		Currency:       in.Currency,
+		OpeningBalance: in.OpeningBalance,
+		IsMain:         in.IsMain,
+	})
+
+	if err != nil {
+		return domain.Account{}, err
+	}
+
+	return account, nil
+}
+
+func (s *Service) DeleteAccount(ctx context.Context, userID uuid.UUID, accountID string) error {
+	accountUUID, err := uuid.Parse(accountID)
+	if err != nil || accountUUID == uuid.Nil {
+		return fmt.Errorf("delete account: %w: %v", domain.ErrInvalidInput, "account_id is not correct")
+	}
+
+	return s.repo.DeleteAccount(ctx, accountUUID, userID)
+}

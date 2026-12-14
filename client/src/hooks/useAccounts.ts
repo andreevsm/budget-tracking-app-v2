@@ -12,7 +12,11 @@ export const useAccounts = () => {
 
   const [selectedId, setSelectedId] = useState("");
 
-  const effectiveAccountId = selectedId || accounts[0]?.id || "";
+  const activeId = accounts.some((a) => a.id === selectedId)
+    ? selectedId
+    : accounts[0]?.id || "";
+
+  const effectiveAccountId = activeId;
   const selectedAccount = accounts.find((a) => a.id === effectiveAccountId);
   const currency = selectedAccount?.currency ?? "RUB";
 

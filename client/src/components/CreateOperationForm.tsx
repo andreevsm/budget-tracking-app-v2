@@ -41,7 +41,8 @@ export const CreateOperationForm = ({ accountId, onCreated }: Props) => {
   const [formError, setFormError] = useState<string | null>(null);
 
   const createMutation = useMutation({
-    mutationFn: (input: CreateOperationInput) => createOperation(apiClient, input),
+    mutationFn: (input: CreateOperationInput) =>
+      createOperation(apiClient, input),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.transactions(accountId),
@@ -66,7 +67,8 @@ export const CreateOperationForm = ({ accountId, onCreated }: Props) => {
       return;
     }
 
-    const signed = type === "expense" ? `-${Math.abs(num)}` : String(Math.abs(num));
+    const signed =
+      type === "expense" ? `-${Math.abs(num)}` : String(Math.abs(num));
 
     createMutation.mutate({
       account_id: accountId,
@@ -82,7 +84,7 @@ export const CreateOperationForm = ({ accountId, onCreated }: Props) => {
   const filteredCategories = categories.filter((c) => c.kind === type);
 
   return (
-    <Card>
+    <Card className="overflow-visible">
       <form onSubmit={handleSubmit}>
         <CardHeader>
           <CardTitle>Новая операция</CardTitle>

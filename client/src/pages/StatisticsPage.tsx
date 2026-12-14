@@ -63,22 +63,23 @@ export const StatisticsPage = () => {
         onChange={setSelectedId}
       />
 
-      {/* Период */}
-      <div className="mb-4 grid grid-cols-2 gap-2">
-        <div className="flex flex-col gap-2">
+      <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-2">
           <Label htmlFor="from">С</Label>
           <Input
             id="from"
             type="date"
+            className="w-full min-w-0"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
           />
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
           <Label htmlFor="to">По</Label>
           <Input
             id="to"
             type="date"
+            className="w-full min-w-0"
             value={to}
             onChange={(e) => setTo(e.target.value)}
           />
@@ -116,13 +117,13 @@ export const StatisticsPage = () => {
           <div className="flex gap-4">
             <div className="flex-1 rounded-lg border p-3">
               <p className="text-sm text-muted-foreground">Доход</p>
-              <p className="text-lg font-medium text-emerald-600">
+              <p className="text-lg font-medium text-foreground">
                 {formatMoney(stats.total_income, currency)}
               </p>
             </div>
             <div className="flex-1 rounded-lg border p-3">
               <p className="text-sm text-muted-foreground">Расход</p>
-              <p className="text-lg font-medium text-destructive">
+              <p className="text-lg font-medium text-foreground">
                 {formatMoney(stats.total_expense, currency)}
               </p>
             </div>
@@ -153,10 +154,10 @@ export const StatisticsPage = () => {
                   <div className="mb-1 flex items-center justify-between text-sm">
                     <span>{p.period}</span>
                     <span className="flex gap-2">
-                      <span className="text-emerald-600">
+                      <span className="text-foreground">
                         {formatMoney(p.income, currency)}
                       </span>
-                      <span className="text-destructive">
+                      <span className="text-foreground">
                         {formatMoney(p.expense, currency)}
                       </span>
                     </span>

@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -49,7 +50,7 @@ func (r *Repository) CreateAccount(ctx context.Context, userID uuid.UUID, in dom
 }
 
 func (r *Repository) ListAccounts(ctx context.Context, userID uuid.UUID) ([]domain.Account, error) {
-	const query = `SELECT id, name, account_type, currency, user_id, opening_balance, created_at FROM accounts WHERE user_id = $1 AND NOT is_archived ORDER BY name`
+	const query = `SELECT id, name, account_type, currency, user_id, opening_balance, is_main, created_at FROM accounts WHERE user_id = $1 AND NOT is_archived ORDER BY is_main DESC, name`
 
 	rows, err := r.pool.Query(ctx, query, userID)
 
@@ -65,7 +66,7 @@ func (r *Repository) ListAccounts(ctx context.Context, userID uuid.UUID) ([]doma
 		var account domain.Account
 		var openingBalance pgtype.Numeric
 
-		if err := rows.Scan(&account.ID, &account.Name, &account.AccountType, &account.Currency, &account.UserID, &openingBalance, &account.CreatedAt); err != nil {
+		if err := rows.Scan(&account.ID, &account.Name, &account.AccountType, &account.Currency, &account.UserID, &openingBalance, &account.IsMain, &account.CreatedAt); err != nil {
 			return nil, fmt.Errorf("scan account: %w", err)
 		}
 
@@ -84,6 +85,64 @@ func (r *Repository) ListAccounts(ctx context.Context, userID uuid.UUID) ([]doma
 	}
 
 	return accounts, nil
+}
+
+func (r *Repository) UpdateAccount(ctx context.Context, accountID, userID uuid.UUID, in domain.UpdateAccountInput) (domain.Account, error) {
+	const query = `UPDATE accounts SET name = $2, currency = $3, opening_balance = $4, is_main = $5 WHERE id = $1 AND user_id = $6 AND NOT is_archived RETURNING id, name, account_type, currency, user_id, opening_balance, is_main, created_at`
+
+	var account domain.Account
+	var openingBalance pgtype.Numeric
+
+	err := r.pool.QueryRow(ctx, query, accountID, in.Name, in.Currency, in.OpeningBalance, in.IsMain, userID).Scan(&account.ID, &account.Name, &account.AccountType, &account.Currency, &account.UserID, &openingBalance, &account.IsMain, &account.CreatedAt)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.Account{}, fmt.Errorf("update account: %w", domain.ErrAccountNotFound)
+		}
+
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
+			switch pgErr.Code {
+			case "23505":
+				return domain.Account{}, fmt.Errorf("update account: %w: %v", domain.ErrDuplicateName, err)
+			case "23503":
+				if pgErr.ConstraintName == "accounts_currency_fkey" {
+					return domain.Account{}, fmt.Errorf("update account: %w: %v", domain.ErrInvalidReference, err)
+				}
+			}
+		}
+
+		return domain.Account{}, fmt.Errorf("update account: %w", err)
+	}
+
+	account.OpeningBalance, err = moneyFromNumeric(openingBalance)
+	if err != nil {
+		return domain.Account{}, err
+	}
+
+	if in.IsMain {
+		const clearQuery = `UPDATE accounts SET is_main = false WHERE user_id = $1 AND id <> $2 AND NOT is_archived`
+
+		if _, err := r.pool.Exec(ctx, clearQuery, userID, accountID); err != nil {
+			return domain.Account{}, fmt.Errorf("update account main: %w", err)
+		}
+	}
+
+	return account, nil
+}
+
+func (r *Repository) DeleteAccount(ctx context.Context, accountID, userID uuid.UUID) error {
+	const query = `UPDATE accounts SET is_archived = true WHERE id = $1 AND user_id = $2 AND NOT is_archived`
+
+	tag, err := r.pool.Exec(ctx, query, accountID, userID)
+	if err != nil {
+		return fmt.Errorf("archive account: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("archive account: %w", domain.ErrAccountNotFound)
+	}
+
+	return nil
 }
 
 func (r *Repository) UserExists(ctx context.Context, userID uuid.UUID) (bool, error) {

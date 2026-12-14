@@ -25,6 +25,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/currencies", requireAuth(h.secret)(http.HandlerFunc(h.listCurrencies)))
 	mux.Handle("POST /api/v1/accounts", requireAuth(h.secret)(http.HandlerFunc(h.createAccount)))
 	mux.Handle("GET /api/v1/accounts", requireAuth(h.secret)(http.HandlerFunc(h.listAccounts)))
+	mux.Handle("PUT /api/v1/accounts/{accountID}", requireAuth(h.secret)(http.HandlerFunc(h.updateAccount)))
+	mux.Handle("DELETE /api/v1/accounts/{accountID}", requireAuth(h.secret)(http.HandlerFunc(h.deleteAccount)))
 	mux.Handle("POST /api/v1/categories", requireAuth(h.secret)(http.HandlerFunc(h.createCategory)))
 	mux.Handle("GET /api/v1/categories", requireAuth(h.secret)(http.HandlerFunc(h.listCategories)))
 	mux.Handle("POST /api/v1/transactions", requireAuth(h.secret)(http.HandlerFunc(h.createOperation)))
