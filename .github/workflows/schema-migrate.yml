@@ -26,14 +26,22 @@ jobs:
 
       - name: Apply schema via psql
         run: |
-          # DB_DSN берём из /etc/budget/env (grep, чтобы не source'ить весь файл).
+          # Миграцию применяем как суперюзер postgres, а не ролью из DB_DSN:
+          # часть таблиц (напр. exchange_rates) создана владельцем postgres,
+          # и роль приложения не может на них выполнять CREATE INDEX
+          # ("must be owner of table"). Суперюзеру доступно всё.
           ssh -i ~/.ssh/deploy_key "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
-            "psql \"\$(grep -E '^DB_DSN=' /etc/budget/env | cut -d= -f2-)\" -v ON_ERROR_STOP=1 -f /tmp/schema.sql"
+            "DB_DSN=\"\$(grep -E '^DB_DSN=' /etc/budget/env | cut -d= -f2-)\" && \
+             DB_NAME=\"\$(printf '%s' \"\$DB_DSN\" | sed -n 's#.*/\\([^/?]*\\).*#\\1#p')\" && \
+             echo \"Applying schema to database: \$DB_NAME\" && \
+             sudo -u postgres psql -d \"\$DB_NAME\" -v ON_ERROR_STOP=1 -f /tmp/schema.sql"
 
       - name: Verify is_main column
         run: |
           ssh -i ~/.ssh/deploy_key "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
-            "psql \"\$(grep -E '^DB_DSN=' /etc/budget/env | cut -d= -f2-)\" -c \"\\d accounts\" | grep -i is_main || (echo 'is_main NOT FOUND'; exit 1)"
+            "DB_DSN=\"\$(grep -E '^DB_DSN=' /etc/budget/env | cut -d= -f2-)\" && \
+             DB_NAME=\"\$(printf '%s' \"\$DB_DSN\" | sed -n 's#.*/\\([^/?]*\\).*#\\1#p')\" && \
+             sudo -u postgres psql -d \"\$DB_NAME\" -c \"\\d accounts\" | grep -i is_main || (echo 'is_main NOT FOUND'; exit 1)"
 
       - name: Clean up temp file
         if: always()
