@@ -22,6 +22,7 @@ export const HomePage = () => {
     useAccounts();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [opType, setOpType] = useState<"expense" | "income">("expense");
 
   const { data: categories = [] } = useQuery({
     queryKey: queryKeys.categories,
@@ -42,8 +43,15 @@ export const HomePage = () => {
   const today = toISODate(0);
   const yesterday = toISODate(1);
 
-  const todayOps = operations.filter((op) => op.occurred_on === today);
-  const yesterdayOps = operations.filter((op) => op.occurred_on === yesterday);
+  const byNewest = (a: Operation, b: Operation) =>
+    b.created_at.localeCompare(a.created_at);
+
+  const todayOps = operations
+    .filter((op) => op.occurred_on === today && op.type === opType)
+    .sort(byNewest);
+  const yesterdayOps = operations
+    .filter((op) => op.occurred_on === yesterday && op.type === opType)
+    .sort(byNewest);
 
   const categoryOf = (op: Operation) =>
     op.category_id
@@ -88,6 +96,25 @@ export const HomePage = () => {
         value={effectiveAccountId}
         onChange={setSelectedId}
       />
+
+      <div className="mt-3 flex gap-2">
+        <Button
+          type="button"
+          variant={opType === "expense" ? "default" : "outline"}
+          className="flex-1"
+          onClick={() => setOpType("expense")}
+        >
+          Расходы
+        </Button>
+        <Button
+          type="button"
+          variant={opType === "income" ? "default" : "outline"}
+          className="flex-1"
+          onClick={() => setOpType("income")}
+        >
+          Доходы
+        </Button>
+      </div>
 
       <Button
         type="button"

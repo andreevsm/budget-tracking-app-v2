@@ -11,7 +11,7 @@ import { getStatistics } from "@/api/statistics";
 import { queryKeys } from "@/lib/queryKeys";
 import { toISODate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import type { StatBucket } from "@/api/types";
+import type { CategoryStat, StatBucket } from "@/api/types";
 
 const BUCKETS: { value: StatBucket; label: string }[] = [
   { value: "day", label: "День" },
@@ -50,8 +50,14 @@ export const StatisticsPage = () => {
   );
 
   const byCategory = stats?.by_category ?? [];
-  const expenseByCategory = byCategory.filter((c) => c.kind === "expense");
-  const incomeByCategory = byCategory.filter((c) => c.kind === "income");
+  const byAmountDesc = (a: CategoryStat, b: CategoryStat) =>
+    Number(b.amount) - Number(a.amount);
+  const expenseByCategory = byCategory
+    .filter((c) => c.kind === "expense")
+    .sort(byAmountDesc);
+  const incomeByCategory = byCategory
+    .filter((c) => c.kind === "income")
+    .sort(byAmountDesc);
 
   return (
     <div className="mx-auto max-w-2xl p-4">
