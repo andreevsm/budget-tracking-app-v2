@@ -97,7 +97,7 @@ export const HomePage = () => {
         onChange={setSelectedId}
       />
 
-      <div className="mt-3 flex gap-2">
+      <div className="mb-6 mt-3 flex gap-2">
         <Button
           type="button"
           variant={opType === "expense" ? "default" : "outline"}
