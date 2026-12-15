@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/Modal";
-import { CreateOperationForm } from "@/components/CreateOperationForm";
+import { QuickAddPanel } from "@/components/QuickAddPanel";
 import { CategoryLabel } from "@/components/CategoryLabel";
 import { AccountSelect } from "@/components/AccountSelect";
 import { useAccounts } from "@/hooks/useAccounts";
@@ -21,7 +19,6 @@ export const HomePage = () => {
   const { accounts, effectiveAccountId, currency, setSelectedId } =
     useAccounts();
 
-  const [modalOpen, setModalOpen] = useState(false);
   const [opType, setOpType] = useState<"expense" | "income">("expense");
 
   const { data: categories = [] } = useQuery({
@@ -116,52 +113,43 @@ export const HomePage = () => {
         </Button>
       </div>
 
-      <Button
-        type="button"
-        onClick={() => setModalOpen(true)}
-        aria-label="Добавить операцию"
-        className="fixed bottom-20 right-4 z-20 size-14 rounded-full p-0 shadow-lg md:bottom-6 md:right-6"
-      >
-        <Plus className="size-6" />
-      </Button>
-
       {!effectiveAccountId ? (
         <p className="text-sm text-muted-foreground">
           {accounts.length === 0
             ? "Сначала создайте счёт на странице «Счета»."
             : "Выберите счёт."}
         </p>
-      ) : isPending ? (
-        <p className="text-sm text-muted-foreground">Загрузка…</p>
-      ) : isError ? (
-        <p className="text-sm text-destructive">{error.message}</p>
       ) : (
         <div className="flex flex-col gap-6">
-          <Card>
-            <CardContent className="flex flex-col gap-2">
-              <CardTitle>Сегодня</CardTitle>
-              {renderList(todayOps)}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="flex flex-col gap-2">
-              <CardTitle>Вчера</CardTitle>
-              {renderList(yesterdayOps)}
-            </CardContent>
-          </Card>
+          <QuickAddPanel
+            accountId={effectiveAccountId}
+            categories={categories}
+            opType={opType}
+            currency={currency}
+          />
+
+          {isPending ? (
+            <p className="text-sm text-muted-foreground">Загрузка…</p>
+          ) : isError ? (
+            <p className="text-sm text-destructive">{error.message}</p>
+          ) : (
+            <>
+              <Card>
+                <CardContent className="flex flex-col gap-2">
+                  <CardTitle>Сегодня</CardTitle>
+                  {renderList(todayOps)}
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="flex flex-col gap-2">
+                  <CardTitle>Вчера</CardTitle>
+                  {renderList(yesterdayOps)}
+                </CardContent>
+              </Card>
+            </>
+          )}
         </div>
       )}
-
-      <Modal
-        title="Новая операция"
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-      >
-        <CreateOperationForm
-          accountId={effectiveAccountId}
-          onCreated={() => setModalOpen(false)}
-        />
-      </Modal>
     </div>
   );
 };
