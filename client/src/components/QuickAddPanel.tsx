@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Delete } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { apiClient } from "@/api/client";
 import { createOperation } from "@/api/transactions";
 import { queryKeys } from "@/lib/queryKeys";
@@ -33,6 +34,7 @@ export const QuickAddPanel = ({
 }: Props) => {
   const queryClient = useQueryClient();
   const [amount, setAmount] = useState("");
+  const [occurredOn, setOccurredOn] = useState(() => toISODate(0));
   const [error, setError] = useState<string | null>(null);
 
   const filtered = categories.filter((c) => c.kind === opType);
@@ -67,14 +69,12 @@ export const QuickAddPanel = ({
     mutationFn: (categoryId: string) => {
       const num = Number(amount);
       const signed =
-        opType === "expense"
-          ? `-${Math.abs(num)}`
-          : String(Math.abs(num));
+        opType === "expense" ? `-${Math.abs(num)}` : String(Math.abs(num));
       return createOperation(apiClient, {
         account_id: accountId,
         type: opType,
         amount: signed,
-        occurred_on: toISODate(0),
+        occurred_on: occurredOn,
         category_id: categoryId,
         payee: null,
         description: null,
@@ -115,16 +115,28 @@ export const QuickAddPanel = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col items-center gap-1">
-        <div className="min-h-12 text-center text-4xl font-semibold tabular-nums">
-          {formatInput(amount) || (
-            <span className="text-muted-foreground">0</span>
-          )}
+      <div className="flex items-end justify-between gap-3">
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
+          <div className="min-h-12 text-center text-4xl font-semibold tabular-nums">
+            {formatInput(amount) || (
+              <span className="text-muted-foreground">0</span>
+            )}
+          </div>
+          <span className="text-sm text-muted-foreground">
+            {currency}
+            {amount.trim() === "" && " · введите сумму"}
+          </span>
         </div>
-        <span className="text-sm text-muted-foreground">
-          {currency}
-          {amount.trim() === "" && " · введите сумму"}
-        </span>
+
+        <label className="flex shrink-0 flex-col gap-1">
+          <span className="text-sm text-muted-foreground">Дата</span>
+          <Input
+            type="date"
+            value={occurredOn}
+            onChange={(e) => setOccurredOn(e.target.value)}
+            className="w-36 min-w-0"
+          />
+        </label>
       </div>
 
       <div className="grid grid-cols-3 gap-2">

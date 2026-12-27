@@ -171,8 +171,6 @@ export const CategoriesPage = () => {
 
   return (
     <div className="mx-auto max-w-2xl p-4">
-      <h1 className="mb-6 text-2xl font-medium">Категории</h1>
-
       <div className="mb-6 flex justify-end">
         <Button type="button" onClick={() => setModalOpen(true)}>
           Создать категорию

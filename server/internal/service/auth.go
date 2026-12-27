@@ -163,3 +163,21 @@ func (s *Service) Logout(ctx context.Context, refreshToken string) error {
 
 	return nil
 }
+
+func (s *Service) GetCurrentUser(ctx context.Context, userID uuid.UUID) (domain.User, error) {
+	user, err := s.repo.GetUserByID(ctx, userID)
+
+	if err != nil {
+		return domain.User{}, fmt.Errorf("get current user: %w", err)
+	}
+
+	return user, nil
+}
+
+func (s *Service) DeleteUser(ctx context.Context, userID uuid.UUID) error {
+	if err := s.repo.DeleteUser(ctx, userID); err != nil {
+		return fmt.Errorf("delete user: %w", err)
+	}
+
+	return nil
+}

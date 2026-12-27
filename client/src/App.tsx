@@ -4,7 +4,7 @@ import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { HomePage } from "@/pages/HomePage";
 import { AccountsPage } from "@/pages/AccountsPage";
-import { OperationsPage } from "@/pages/OperationsPage";
+import { ProfilePage } from "@/pages/ProfilePage";
 import { RequireAuth } from "@/pages/RequireAuth";
 import { CategoriesPage } from "@/pages/CategoriesPage";
 import { StatisticsPage } from "@/pages/StatisticsPage";
@@ -24,7 +24,7 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/accounts" element={<AccountsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
-          <Route path="/operations" element={<OperationsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/statistics" element={<StatisticsPage />} />
         </Route>
       </Routes>

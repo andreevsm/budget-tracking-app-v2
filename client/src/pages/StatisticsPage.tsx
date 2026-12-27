@@ -61,8 +61,6 @@ export const StatisticsPage = () => {
 
   return (
     <div className="mx-auto max-w-2xl p-4">
-      <h1 className="mb-6 text-2xl font-medium">Статистика</h1>
-
       <AccountSelect
         accounts={accounts}
         value={effectiveAccountId}

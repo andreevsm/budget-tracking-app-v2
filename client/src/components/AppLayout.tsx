@@ -1,40 +1,26 @@
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
-import {
-  Home,
-  Wallet,
-  Tags,
-  ArrowLeftRight,
-  BarChart3,
-  LogOut,
-} from "lucide-react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Home, Wallet, Tags, BarChart3, User } from "lucide-react";
 import { cn } from "cn";
-import { Button } from "@/components/ui/button";
-import { apiClient } from "@/api/client";
-import { logout } from "@/api/auth";
-import { clearAccessToken } from "@/auth/tokenStore";
+import { buttonVariants } from "@/components/ui/button-variants";
+
+const PAGE_TITLES: Record<string, string> = {
+  "/": "Главная",
+  "/accounts": "Счета",
+  "/categories": "Категории",
+  "/statistics": "Статистика",
+  "/profile": "Профиль",
+};
 
 const NAV_ITEMS = [
   { to: "/", label: "Главная", icon: Home },
   { to: "/accounts", label: "Счета", icon: Wallet },
   { to: "/categories", label: "Категории", icon: Tags },
-  { to: "/operations", label: "Операции", icon: ArrowLeftRight },
   { to: "/statistics", label: "Статистика", icon: BarChart3 },
 ];
 
 export const AppLayout = () => {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
-  const handleLogout = async () => {
-    try {
-      await logout(apiClient);
-    } finally {
-      clearAccessToken();
-      queryClient.clear();
-      navigate("/login");
-    }
-  };
+  const { pathname } = useLocation();
+  const title = PAGE_TITLES[pathname] ?? "Бюджет";
 
   const desktopLinkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
@@ -54,9 +40,7 @@ export const AppLayout = () => {
     <div className="flex h-dvh flex-col overflow-hidden">
       <header className="shrink-0 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between px-4">
-          <Link to="/" className="text-base font-semibold">
-            Бюджет
-          </Link>
+          <span className="text-base font-semibold">{title}</span>
 
           <nav className="hidden items-center gap-1 md:flex">
             {NAV_ITEMS.map((item) => (
@@ -71,24 +55,22 @@ export const AppLayout = () => {
             ))}
           </nav>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleLogout}
+          <Link
+            to="/profile"
+            aria-label="Профиль"
+            className={buttonVariants({ variant: "ghost", size: "icon" })}
           >
-            <LogOut className="size-4" />
-            <span className="hidden sm:inline">Выйти</span>
-          </Button>
+            <User className="size-5" />
+          </Link>
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
         <Outlet />
       </main>
 
-      <nav className="shrink-0 border-t bg-background/95 backdrop-blur md:hidden">
-        <div className="grid grid-cols-5">
+      <nav className="fixed inset-x-3 bottom-3 z-40 rounded-2xl border bg-background/95 shadow-lg backdrop-blur md:hidden">
+        <div className="grid grid-cols-4">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}

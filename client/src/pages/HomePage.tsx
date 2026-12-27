@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Pencil } from "lucide-react";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/Modal";
 import { QuickAddPanel } from "@/components/QuickAddPanel";
 import { CategoryLabel } from "@/components/CategoryLabel";
+import { EditOperationForm } from "@/components/EditOperationForm";
 import { AccountSelect } from "@/components/AccountSelect";
 import { useAccounts } from "@/hooks/useAccounts";
 import { apiClient } from "@/api/client";
@@ -39,6 +42,8 @@ export const HomePage = () => {
 
   const today = toISODate(0);
   const yesterday = toISODate(1);
+
+  const [editingOp, setEditingOp] = useState<Operation | null>(null);
 
   const byNewest = (a: Operation, b: Operation) =>
     b.created_at.localeCompare(a.created_at);
@@ -78,9 +83,19 @@ export const HomePage = () => {
                 {[op.payee, op.description].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <span className="shrink-0 font-medium text-foreground">
-              {formatMoney(op.amount, currency)}
-            </span>
+            <div className="flex shrink-0 items-center gap-1">
+              <span className="font-medium text-foreground">
+                {formatMoney(op.amount, currency)}
+              </span>
+              <button
+                type="button"
+                aria-label="Редактировать"
+                onClick={() => setEditingOp(op)}
+                className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <Pencil className="size-4" />
+              </button>
+            </div>
           </div>
         ))}
       </div>
@@ -150,6 +165,21 @@ export const HomePage = () => {
           )}
         </div>
       )}
+
+      <Modal
+        title="Редактировать операцию"
+        open={Boolean(editingOp)}
+        onClose={() => setEditingOp(null)}
+      >
+        {editingOp && (
+          <EditOperationForm
+            operation={editingOp}
+            categories={categories}
+            accountId={effectiveAccountId}
+            onSaved={() => setEditingOp(null)}
+          />
+        )}
+      </Modal>
     </div>
   );
 };

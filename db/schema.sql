@@ -147,10 +147,22 @@ CREATE TABLE IF NOT EXISTS categories (
     is_archived BOOLEAN NOT NULL DEFAULT false,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-    UNIQUE (user_id, name)
+    UNIQUE (user_id, name, kind)
     -- Deleting a parent with children is blocked (NO ACTION); reassign or
     -- delete them first. Cycles are prevented in application code.
 );
+
+-- Миграция для существующих БД: раньше имя было уникально только в рамках
+-- user_id, теперь — в рамках (user_id, name, kind), чтобы можно было завести
+-- категорию с одинаковым именем в Доходах и Расходах.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'categories_user_id_name_key') THEN
+        ALTER TABLE categories DROP CONSTRAINT categories_user_id_name_key;
+        ALTER TABLE categories ADD CONSTRAINT categories_user_id_name_kind_key UNIQUE (user_id, name, kind);
+    END IF;
+END
+$$;
 
 CREATE INDEX IF NOT EXISTS idx_categories_user ON categories (user_id, kind) WHERE NOT is_archived;
 

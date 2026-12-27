@@ -23,6 +23,8 @@ func New(serv *service.Service, logger *slog.Logger, secret string, cookieSecure
 
 func (h *Handler) Register(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/currencies", requireAuth(h.secret)(http.HandlerFunc(h.listCurrencies)))
+	mux.Handle("GET /api/v1/users/me", requireAuth(h.secret)(http.HandlerFunc(h.getCurrentUser)))
+	mux.Handle("DELETE /api/v1/users/me", requireAuth(h.secret)(http.HandlerFunc(h.deleteCurrentUser)))
 	mux.Handle("POST /api/v1/accounts", requireAuth(h.secret)(http.HandlerFunc(h.createAccount)))
 	mux.Handle("GET /api/v1/accounts", requireAuth(h.secret)(http.HandlerFunc(h.listAccounts)))
 	mux.Handle("PUT /api/v1/accounts/{accountID}", requireAuth(h.secret)(http.HandlerFunc(h.updateAccount)))
