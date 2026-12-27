@@ -76,6 +76,22 @@ func (r *Repository) ListCategories(ctx context.Context, userID uuid.UUID) ([]do
 	return categories, nil
 }
 
+func (r *Repository) DeleteCategory(ctx context.Context, categoryID, userID uuid.UUID) error {
+	const query = `UPDATE categories SET is_archived = true WHERE id = $1 AND user_id = $2 AND NOT is_archived`
+
+	tag, err := r.pool.Exec(ctx, query, categoryID, userID)
+
+	if err != nil {
+		return fmt.Errorf("delete category: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return domain.ErrCategoryNotFound
+	}
+
+	return nil
+}
+
 func (r *Repository) CategoryBelongsToUser(ctx context.Context, categoryID, userID uuid.UUID) (bool, error) {
 	const query = `SELECT EXISTS(SELECT 1 FROM categories WHERE id = $1 AND user_id = $2 AND NOT is_archived)`
 
