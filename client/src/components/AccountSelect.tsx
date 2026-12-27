@@ -6,11 +6,17 @@ type Props = {
   accounts: Account[];
   value: string;
   onChange: (id: string) => void;
+  hideLabel?: boolean;
 };
 
-export const AccountSelect = ({ accounts, value, onChange }: Props) => (
+export const AccountSelect = ({
+  accounts,
+  value,
+  onChange,
+  hideLabel = false,
+}: Props) => (
   <div className="mb-4 flex flex-col gap-2">
-    <Label htmlFor="account">Счёт</Label>
+    {!hideLabel && <Label htmlFor="account">Счёт</Label>}
     <Select
       id="account"
       value={value}

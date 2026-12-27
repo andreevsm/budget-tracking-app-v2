@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button-variants";
 
 const PAGE_TITLES: Record<string, string> = {
-  "/": "Главная",
+  "/": "Счёт",
   "/accounts": "Счета",
   "/categories": "Категории",
   "/statistics": "Статистика",
@@ -32,7 +32,7 @@ export const AppLayout = () => {
 
   const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
-      "flex items-center justify-center py-5 transition-colors",
+      "flex items-center justify-center py-2.5 transition-colors",
       isActive ? "text-primary" : "text-muted-foreground",
     );
 
@@ -65,11 +65,11 @@ export const AppLayout = () => {
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
+      <main className="flex-1 overflow-y-auto pb-24 md:pb-0">
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-3 bottom-3 z-40 rounded-2xl border bg-background/95 shadow-lg backdrop-blur md:hidden">
+      <nav className="fixed inset-x-3 bottom-5 z-40 rounded-3xl border bg-background/95 shadow-lg backdrop-blur md:hidden">
         <div className="grid grid-cols-4">
           {NAV_ITEMS.map((item) => (
             <NavLink
@@ -79,7 +79,7 @@ export const AppLayout = () => {
               className={mobileLinkClass}
               aria-label={item.label}
             >
-              <item.icon className="size-6" />
+              <item.icon className="size-5" />
             </NavLink>
           ))}
         </div>

@@ -78,6 +78,15 @@ func (s *Service) ListCategories(ctx context.Context, userID uuid.UUID) ([]domai
 	return categories, nil
 }
 
+func (s *Service) DeleteCategory(ctx context.Context, userID uuid.UUID, categoryID string) error {
+	categoryUUID, err := uuid.Parse(categoryID)
+	if err != nil || categoryUUID == uuid.Nil {
+		return fmt.Errorf("delete category: %w: %v", domain.ErrInvalidInput, "category_id is not correct")
+	}
+
+	return s.repo.DeleteCategory(ctx, categoryUUID, userID)
+}
+
 func (s *Service) UpdateCategory(ctx context.Context, userID uuid.UUID, categoryID string, in domain.UpdateCategoryInput) (domain.Category, error) {
 	categoryUUID, err := uuid.Parse(categoryID)
 	if err != nil || categoryUUID == uuid.Nil {

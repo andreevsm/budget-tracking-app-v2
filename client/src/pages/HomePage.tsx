@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pencil, Trash } from "lucide-react";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/Modal";
@@ -11,7 +11,7 @@ import { AccountSelect } from "@/components/AccountSelect";
 import { useAccounts } from "@/hooks/useAccounts";
 import { apiClient } from "@/api/client";
 import { listCategories } from "@/api/categories";
-import { listOperationsByAccount } from "@/api/transactions";
+import { deleteOperation, listOperationsByAccount } from "@/api/transactions";
 import { queryKeys } from "@/lib/queryKeys";
 import { toISODate } from "@/lib/dates";
 import { operationTitle } from "@/lib/operations";
@@ -19,6 +19,7 @@ import type { Operation } from "@/api/types";
 import { formatMoney } from "@/lib/money";
 
 export const HomePage = () => {
+  const queryClient = useQueryClient();
   const { accounts, effectiveAccountId, currency, setSelectedId } =
     useAccounts();
 
@@ -44,6 +45,21 @@ export const HomePage = () => {
   const yesterday = toISODate(1);
 
   const [editingOp, setEditingOp] = useState<Operation | null>(null);
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteOperation(apiClient, id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.transactions(effectiveAccountId),
+      });
+    },
+  });
+
+  const handleDelete = (op: Operation) => {
+    if (window.confirm("Удалить операцию?")) {
+      deleteMutation.mutate(op.id);
+    }
+  };
 
   const byNewest = (a: Operation, b: Operation) =>
     b.created_at.localeCompare(a.created_at);
@@ -95,6 +111,14 @@ export const HomePage = () => {
               >
                 <Pencil className="size-4" />
               </button>
+              <button
+                type="button"
+                aria-label="Удалить"
+                onClick={() => handleDelete(op)}
+                className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:text-destructive"
+              >
+                <Trash className="size-4" />
+              </button>
             </div>
           </div>
         ))}
@@ -107,6 +131,7 @@ export const HomePage = () => {
         accounts={accounts}
         value={effectiveAccountId}
         onChange={setSelectedId}
+        hideLabel
       />
 
       <div className="mb-6 mt-3 flex gap-2">

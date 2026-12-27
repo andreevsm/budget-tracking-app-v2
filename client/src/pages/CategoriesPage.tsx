@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Trash } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { CategoryColorPicker } from "@/components/CategoryColorPicker";
 import { apiClient } from "@/api/client";
 import {
   createCategory,
+  deleteCategory,
   listCategories,
   updateCategory,
 } from "@/api/categories";
@@ -127,6 +129,19 @@ export const CategoriesPage = () => {
     });
   };
 
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteCategory(apiClient, id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.categories });
+    },
+  });
+
+  const handleDelete = (category: Category) => {
+    if (window.confirm(`Удалить категорию «${category.name}»?`)) {
+      deleteMutation.mutate(category.id);
+    }
+  };
+
   const grouped = {
     expense: (categories ?? []).filter((c) => c.kind === "expense"),
     income: (categories ?? []).filter((c) => c.kind === "income"),
@@ -153,16 +168,26 @@ export const CategoriesPage = () => {
                 {category.icon}
               </span>
             )}
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              className="ml-auto"
-              aria-label={`Редактировать категорию ${category.name}`}
-              onClick={() => startEdit(category)}
-            >
-              ✎
-            </Button>
+            <div className="ml-auto flex items-center gap-1">
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label={`Редактировать категорию ${category.name}`}
+                onClick={() => startEdit(category)}
+              >
+                ✎
+              </Button>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label={`Удалить категорию ${category.name}`}
+                onClick={() => handleDelete(category)}
+              >
+                <Trash className="size-4" />
+              </Button>
+            </div>
           </div>
         ))
       )}

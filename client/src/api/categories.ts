@@ -29,3 +29,9 @@ export const updateCategory = (
     body: JSON.stringify(input),
   });
 };
+
+export const deleteCategory = (client: ApiClient, id: string) => {
+  return client.request<void>(`/categories/${id}`, {
+    method: "DELETE",
+  });
+};

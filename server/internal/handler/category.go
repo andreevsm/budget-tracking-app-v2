@@ -127,3 +127,32 @@ func (h *Handler) updateCategory(w http.ResponseWriter, r *http.Request) {
 	h.logger.Info("category updated", "id", category.ID)
 	h.writeJSON(w, http.StatusOK, category)
 }
+
+func (h *Handler) deleteCategory(w http.ResponseWriter, r *http.Request) {
+	userID, ok := r.Context().Value(userIDKey).(uuid.UUID)
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	if err := h.serv.DeleteCategory(r.Context(), userID, r.PathValue("categoryID")); err != nil {
+		switch {
+		case errors.Is(err, domain.ErrInvalidInput):
+			h.logger.Warn("wrong input", "error", err)
+			http.Error(w, "wrong input", http.StatusBadRequest)
+
+		case errors.Is(err, domain.ErrCategoryNotFound):
+			h.logger.Warn("category not found", "error", err)
+			http.Error(w, "category not found", http.StatusNotFound)
+
+		default:
+			h.logger.Error("delete category failed", "error", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+		}
+
+		return
+	}
+
+	h.logger.Info("category deleted", "id", r.PathValue("categoryID"))
+	w.WriteHeader(http.StatusNoContent)
+}
