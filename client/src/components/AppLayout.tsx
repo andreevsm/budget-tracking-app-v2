@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 
 const PAGE_TITLES: Record<string, string> = {
   "/": "Счёт",
+  "/history": "История",
   "/accounts": "Счета",
   "/categories": "Категории",
   "/statistics": "Статистика",

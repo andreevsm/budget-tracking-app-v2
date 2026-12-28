@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash } from "lucide-react";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Modal } from "@/components/Modal";
 import { QuickAddPanel } from "@/components/QuickAddPanel";
 import { CategoryLabel } from "@/components/CategoryLabel";
@@ -190,6 +192,15 @@ export const HomePage = () => {
           )}
         </div>
       )}
+
+      <div className="mt-6">
+        <Link
+          to="/history"
+          className={buttonVariants({ variant: "outline", className: "w-full" })}
+        >
+          История
+        </Link>
+      </div>
 
       <Modal
         title="Редактировать операцию"

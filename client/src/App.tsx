@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { HomePage } from "@/pages/HomePage";
+import { HistoryPage } from "@/pages/HistoryPage";
 import { AccountsPage } from "@/pages/AccountsPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { RequireAuth } from "@/pages/RequireAuth";
@@ -22,6 +23,7 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/history" element={<HistoryPage />} />
           <Route path="/accounts" element={<AccountsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/profile" element={<ProfilePage />} />
