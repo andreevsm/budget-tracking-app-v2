@@ -56,6 +56,7 @@ export const AccountsPage = () => {
   const [name, setName] = useState("");
   const [accountType, setAccountType] = useState<string>("checking");
   const [currency, setCurrency] = useState("RUB");
+  const [initialBalance, setInitialBalance] = useState("0");
   const [formError, setFormError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -64,6 +65,7 @@ export const AccountsPage = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.accounts });
       setName("");
+      setInitialBalance("0");
       setCreateOpen(false);
     },
     onError: (err) => {
@@ -81,11 +83,18 @@ export const AccountsPage = () => {
       return;
     }
 
+    const num = Number(initialBalance);
+    if (initialBalance.trim() === "" || Number.isNaN(num)) {
+      setFormError("Введите корректный начальный баланс");
+      return;
+    }
+
     setFormError(null);
     createAccountMutation.mutate({
       name: name.trim(),
       account_type: accountType,
       currency,
+      opening_balance: String(num),
     });
   };
 
@@ -100,7 +109,7 @@ export const AccountsPage = () => {
     setEditingId(account.id);
     setEditName(account.name);
     setEditCurrency(account.currency);
-    setEditBalance(account.opening_balance);
+    setEditBalance(account.balance);
     setEditIsMain(account.is_main);
     setEditError(null);
   };
@@ -205,7 +214,7 @@ export const AccountsPage = () => {
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <p className="font-medium">
-                      {formatMoney(account.opening_balance, account.currency)}{" "}
+                      {formatMoney(account.balance, account.currency)}{" "}
                       {currencySymbol(account.currency)}
                     </p>
                     <Button
@@ -280,6 +289,18 @@ export const AccountsPage = () => {
                   </option>
                 ))}
               </Select>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="initialBalance">Начальный баланс</Label>
+              <Input
+                id="initialBalance"
+                type="number"
+                step="0.01"
+                placeholder="0.00"
+                value={initialBalance}
+                onChange={(e) => setInitialBalance(e.target.value)}
+              />
             </div>
 
             {formError && (

@@ -15,6 +15,7 @@ type Account struct {
 	AccountType    string    `json:"account_type"`
 	Currency       string    `json:"currency"`
 	OpeningBalance Money     `json:"opening_balance"`
+	Balance        Money     `json:"balance"`
 	IsMain         bool      `json:"is_main"`
 }
 

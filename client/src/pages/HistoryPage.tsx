@@ -100,6 +100,7 @@ export const HistoryPage = () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.transactions(effectiveAccountId),
       });
+      queryClient.invalidateQueries({ queryKey: queryKeys.accounts });
     },
   });
 

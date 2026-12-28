@@ -22,7 +22,7 @@ import { formatMoney } from "@/lib/money";
 
 export const HomePage = () => {
   const queryClient = useQueryClient();
-  const { accounts, effectiveAccountId, currency, setSelectedId } =
+  const { accounts, effectiveAccountId, selectedAccount, currency, setSelectedId } =
     useAccounts();
 
   const [opType, setOpType] = useState<"expense" | "income">("expense");
@@ -54,6 +54,7 @@ export const HomePage = () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.transactions(effectiveAccountId),
       });
+      queryClient.invalidateQueries({ queryKey: queryKeys.accounts });
     },
   });
 
@@ -129,12 +130,22 @@ export const HomePage = () => {
 
   return (
     <div className="mx-auto max-w-2xl p-4">
-      <AccountSelect
-        accounts={accounts}
-        value={effectiveAccountId}
-        onChange={setSelectedId}
-        hideLabel
-      />
+      <div className="mb-1 flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <AccountSelect
+            accounts={accounts}
+            value={effectiveAccountId}
+            onChange={setSelectedId}
+            hideLabel
+          />
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="text-xs text-muted-foreground">Баланс</p>
+          <p className="text-lg font-semibold tabular-nums">
+            {formatMoney(selectedAccount?.balance ?? "0", currency)}
+          </p>
+        </div>
+      </div>
 
       <div className="mb-6 mt-3 flex gap-2">
         <Button

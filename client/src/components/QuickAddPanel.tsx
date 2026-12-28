@@ -84,6 +84,7 @@ export const QuickAddPanel = ({
       queryClient.invalidateQueries({
         queryKey: queryKeys.transactions(accountId),
       });
+      queryClient.invalidateQueries({ queryKey: queryKeys.accounts });
       setAmount("");
       setError(null);
     },

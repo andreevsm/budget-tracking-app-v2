@@ -54,6 +54,7 @@ export const EditOperationForm = ({
       queryClient.invalidateQueries({
         queryKey: queryKeys.transactions(accountId),
       });
+      queryClient.invalidateQueries({ queryKey: queryKeys.accounts });
       onSaved?.();
     },
     onError: (err) => {

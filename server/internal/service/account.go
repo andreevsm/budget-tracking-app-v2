@@ -66,10 +66,20 @@ func (s *Service) CreateAccount(ctx context.Context, userID uuid.UUID, in domain
 		return domain.Account{}, fmt.Errorf("create account: %w: %v", domain.ErrInvalidInput, "account_type should have correct type")
 	}
 
+	openingBalance := in.OpeningBalance
+	if openingBalance == "" {
+		openingBalance = "0"
+	}
+
+	if !openingBalance.Valid() {
+		return domain.Account{}, fmt.Errorf("create account: %w: %v", domain.ErrInvalidInput, "opening_balance must be correct")
+	}
+
 	account, err := s.repo.CreateAccount(ctx, userID, domain.CreateAccountInput{
-		Name:        name,
-		AccountType: in.AccountType,
-		Currency:    in.Currency,
+		Name:           name,
+		AccountType:    in.AccountType,
+		Currency:       in.Currency,
+		OpeningBalance: openingBalance,
 	})
 
 	if err != nil {

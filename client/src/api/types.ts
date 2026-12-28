@@ -19,6 +19,7 @@ export type Account = {
   account_type: string;
   currency: string;
   opening_balance: string;
+  balance: string;
   is_main: boolean;
 };
 
@@ -37,6 +38,7 @@ export type CreateAccountInput = {
   name: string;
   account_type: string;
   currency: string;
+  opening_balance?: string;
 };
 
 export type UpdateAccountInput = {
