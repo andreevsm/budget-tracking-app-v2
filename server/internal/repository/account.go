@@ -14,16 +14,18 @@ import (
 )
 
 func (r *Repository) CreateAccount(ctx context.Context, userID uuid.UUID, in domain.CreateAccountInput) (domain.Account, error) {
-	const query = `INSERT INTO accounts (user_id, name, account_type, currency) VALUES ($1, $2, $3, $4) RETURNING id, created_at`
+	const query = `INSERT INTO accounts (user_id, name, account_type, currency, opening_balance) VALUES ($1, $2, $3, $4, $5) RETURNING id, created_at`
 
 	account := domain.Account{
-		UserID:      userID,
-		Name:        in.Name,
-		AccountType: in.AccountType,
-		Currency:    in.Currency,
+		UserID:         userID,
+		Name:           in.Name,
+		AccountType:    in.AccountType,
+		Currency:       in.Currency,
+		OpeningBalance: in.OpeningBalance,
+		Balance:        in.OpeningBalance,
 	}
 
-	err := r.pool.QueryRow(ctx, query, account.UserID, account.Name, account.AccountType, account.Currency).Scan(&account.ID, &account.CreatedAt)
+	err := r.pool.QueryRow(ctx, query, account.UserID, account.Name, account.AccountType, account.Currency, account.OpeningBalance).Scan(&account.ID, &account.CreatedAt)
 
 	if err == nil {
 		return account, nil
@@ -50,7 +52,11 @@ func (r *Repository) CreateAccount(ctx context.Context, userID uuid.UUID, in dom
 }
 
 func (r *Repository) ListAccounts(ctx context.Context, userID uuid.UUID) ([]domain.Account, error) {
-	const query = `SELECT id, name, account_type, currency, user_id, opening_balance, is_main, created_at FROM accounts WHERE user_id = $1 AND NOT is_archived ORDER BY is_main DESC, name`
+	const query = `SELECT a.id, a.name, a.account_type, a.currency, a.user_id, a.opening_balance, a.is_main, a.created_at, b.balance
+FROM accounts a
+LEFT JOIN account_balances b ON b.account_id = a.id
+WHERE a.user_id = $1 AND NOT a.is_archived
+ORDER BY a.is_main DESC, a.name`
 
 	rows, err := r.pool.Query(ctx, query, userID)
 
@@ -64,9 +70,9 @@ func (r *Repository) ListAccounts(ctx context.Context, userID uuid.UUID) ([]doma
 
 	for rows.Next() {
 		var account domain.Account
-		var openingBalance pgtype.Numeric
+		var openingBalance, balance pgtype.Numeric
 
-		if err := rows.Scan(&account.ID, &account.Name, &account.AccountType, &account.Currency, &account.UserID, &openingBalance, &account.IsMain, &account.CreatedAt); err != nil {
+		if err := rows.Scan(&account.ID, &account.Name, &account.AccountType, &account.Currency, &account.UserID, &openingBalance, &account.IsMain, &account.CreatedAt, &balance); err != nil {
 			return nil, fmt.Errorf("scan account: %w", err)
 		}
 
@@ -77,6 +83,11 @@ func (r *Repository) ListAccounts(ctx context.Context, userID uuid.UUID) ([]doma
 		}
 
 		account.OpeningBalance = domain.Money(money.(string))
+		account.Balance, err = moneyFromNumeric(balance)
+		if err != nil {
+			return nil, err
+		}
+
 		accounts = append(accounts, account)
 	}
 
@@ -88,12 +99,25 @@ func (r *Repository) ListAccounts(ctx context.Context, userID uuid.UUID) ([]doma
 }
 
 func (r *Repository) UpdateAccount(ctx context.Context, accountID, userID uuid.UUID, in domain.UpdateAccountInput) (domain.Account, error) {
-	const query = `UPDATE accounts SET name = $2, currency = $3, opening_balance = $4, is_main = $5 WHERE id = $1 AND user_id = $6 AND NOT is_archived RETURNING id, name, account_type, currency, user_id, opening_balance, is_main, created_at`
+	// `opening_balance` в запросе — это желаемый ТЕКУЩИЙ баланс. Хранимую
+	// «точку отсчёта» пересчитываем так, чтобы computed-баланс (view
+	// account_balances = opening_balance + SUM(amount)) равнялся введённому
+	// значению, а последующие операции снова добавлялись к нему.
+	const query = `UPDATE accounts a
+SET name = $2,
+    currency = $3,
+    opening_balance = $4::numeric - COALESCE(
+        (SELECT SUM(t.amount) FROM transactions t WHERE t.account_id = a.id AND t.deleted_at IS NULL), 0),
+    is_main = $5
+WHERE a.id = $1 AND a.user_id = $6 AND NOT a.is_archived
+RETURNING a.id, a.name, a.account_type, a.currency, a.user_id, a.opening_balance, a.is_main, a.created_at,
+          a.opening_balance + COALESCE(
+              (SELECT SUM(t.amount) FROM transactions t WHERE t.account_id = a.id AND t.deleted_at IS NULL), 0) AS balance`
 
 	var account domain.Account
-	var openingBalance pgtype.Numeric
+	var openingBalance, balance pgtype.Numeric
 
-	err := r.pool.QueryRow(ctx, query, accountID, in.Name, in.Currency, in.OpeningBalance, in.IsMain, userID).Scan(&account.ID, &account.Name, &account.AccountType, &account.Currency, &account.UserID, &openingBalance, &account.IsMain, &account.CreatedAt)
+	err := r.pool.QueryRow(ctx, query, accountID, in.Name, in.Currency, in.OpeningBalance, in.IsMain, userID).Scan(&account.ID, &account.Name, &account.AccountType, &account.Currency, &account.UserID, &openingBalance, &account.IsMain, &account.CreatedAt, &balance)
 
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -115,6 +139,11 @@ func (r *Repository) UpdateAccount(ctx context.Context, accountID, userID uuid.U
 	}
 
 	account.OpeningBalance, err = moneyFromNumeric(openingBalance)
+	if err != nil {
+		return domain.Account{}, err
+	}
+
+	account.Balance, err = moneyFromNumeric(balance)
 	if err != nil {
 		return domain.Account{}, err
 	}
